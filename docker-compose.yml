@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: training_plan
+      POSTGRES_PASSWORD: training_plan
+      POSTGRES_DB: training_plan
+    volumes:
+      - training_plan_pg:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U training_plan -d training_plan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  training_plan_pg:
