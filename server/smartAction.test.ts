@@ -1,8 +1,11 @@
 import type { Server } from "node:http";
 import { request as httpRequest } from "node:http";
 
-import { app } from "./app";
+import { createApp } from "./app";
+import { createMemoryStore } from "./memoryStore";
 import { setSmartActionChunkSource, type SmartActionMessages } from "./smartAction";
+
+const app = createApp(createMemoryStore());
 
 let server: Server;
 let baseUrl = "";
