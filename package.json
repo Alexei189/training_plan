@@ -9,11 +9,13 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:db": "TEST_DB=1 DATABASE_URL=postgres://training_plan:training_plan@localhost:5432/training_plan_test vitest run server/dayPlan.pg.test.ts",
     "test:ui": "vitest --ui"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.13.0",
     "clsx": "^2.1.1",
+    "pg": "^8.23.1",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "react-redux": "^9.3.0",

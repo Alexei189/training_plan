@@ -1,5 +1,6 @@
 import express from "express";
 
+import type { DayStore, Plan } from "./dayStore";
 import { handleSmartAction } from "./smartAction";
 
 function readDate(value: unknown): string | null {
@@ -18,13 +19,6 @@ function readAthleteId(value: unknown): string | null {
 
   const athleteId = value.trim();
   return athleteId.length > 0 ? athleteId : null;
-}
-
-type Plan = Record<string, string>;
-
-interface StoredDay {
-  workoutName: string;
-  plan: Plan;
 }
 
 interface DayData {
@@ -60,93 +54,108 @@ function readPlan(value: unknown): Plan {
   return plan;
 }
 
-function storageKey(athleteId: string, date: string): string {
-  return `${athleteId}\0${date}`;
-}
+const databaseUnavailable = { message: "База недоступна" };
 
-const days = new Map<string, StoredDay>();
+export function createApp(store: DayStore) {
+  const app = express();
 
-export const app = express();
+  app.use(express.json());
 
-app.use(express.json());
+  app.get("/api/dayPlan", async (req, res) => {
+    const date = readDate(req.query.date);
 
-app.get("/api/dayPlan", (req, res) => {
-  const date = readDate(req.query.date);
+    if (!date) {
+      res.status(400).json({ message: "Параметр date обязателен" });
+      return;
+    }
 
-  if (!date) {
-    res.status(400).json({ message: "Параметр date обязателен" });
-    return;
-  }
+    const athleteId = readAthleteId(req.query.athleteId);
 
-  const athleteId = readAthleteId(req.query.athleteId);
+    if (!athleteId) {
+      res.status(400).json({ message: "Параметр athleteId обязателен" });
+      return;
+    }
 
-  if (!athleteId) {
-    res.status(400).json({ message: "Параметр athleteId обязателен" });
-    return;
-  }
-
-  const stored = days.get(storageKey(athleteId, date));
-  const body: DayData = {
-    date,
-    athleteId,
-    workoutName: stored?.workoutName ?? "",
-    plan: stored?.plan ?? {},
-  };
-  res.json(body);
-});
-
-app.post("/api/saveBuilderDay", (req, res) => {
-  const date = readDate(req.body?.date);
-
-  if (!date) {
-    res.status(400).json({ message: "Параметр date обязателен" });
-    return;
-  }
-
-  const athleteId = readAthleteId(req.body?.athleteId);
-
-  if (!athleteId) {
-    res.status(400).json({ message: "Параметр athleteId обязателен" });
-    return;
-  }
-
-  const workoutName = readWorkoutName(req.body?.workoutName);
-  const plan = readPlan(req.body?.plan);
-  days.set(storageKey(athleteId, date), { workoutName, plan });
-
-  const body: DayData = { date, athleteId, workoutName, plan };
-  res.json(body);
-});
-
-app.post("/api/smartAction", async (req, res) => {
-  const date = readDate(req.body?.date);
-
-  if (!date) {
-    res.status(400).json({ message: "Параметр date обязателен" });
-    return;
-  }
-
-  const athleteId = readAthleteId(req.body?.athleteId);
-
-  if (!athleteId) {
-    res.status(400).json({ message: "Параметр athleteId обязателен" });
-    return;
-  }
-
-  const stored = days.get(storageKey(athleteId, date));
-
-  if (!stored) {
-    res.status(404).json({ message: "План на эту дату не найден" });
-    return;
-  }
-
-  await handleSmartAction(req, res, {
-    date,
-    athleteId,
-    action: req.body?.action,
-    day: {
-      workoutName: stored.workoutName,
-      plan: { ...stored.plan },
-    },
+    try {
+      const stored = await store.get(athleteId, date);
+      const body: DayData = {
+        date,
+        athleteId,
+        workoutName: stored?.workoutName ?? "",
+        plan: stored?.plan ?? {},
+      };
+      res.json(body);
+    } catch {
+      res.status(500).json(databaseUnavailable);
+    }
   });
-});
+
+  app.post("/api/saveBuilderDay", async (req, res) => {
+    const date = readDate(req.body?.date);
+
+    if (!date) {
+      res.status(400).json({ message: "Параметр date обязателен" });
+      return;
+    }
+
+    const athleteId = readAthleteId(req.body?.athleteId);
+
+    if (!athleteId) {
+      res.status(400).json({ message: "Параметр athleteId обязателен" });
+      return;
+    }
+
+    const workoutName = readWorkoutName(req.body?.workoutName);
+    const plan = readPlan(req.body?.plan);
+
+    try {
+      await store.set(athleteId, date, { workoutName, plan });
+      const body: DayData = { date, athleteId, workoutName, plan };
+      res.json(body);
+    } catch {
+      res.status(500).json(databaseUnavailable);
+    }
+  });
+
+  app.post("/api/smartAction", async (req, res) => {
+    const date = readDate(req.body?.date);
+
+    if (!date) {
+      res.status(400).json({ message: "Параметр date обязателен" });
+      return;
+    }
+
+    const athleteId = readAthleteId(req.body?.athleteId);
+
+    if (!athleteId) {
+      res.status(400).json({ message: "Параметр athleteId обязателен" });
+      return;
+    }
+
+    let stored;
+
+    try {
+      stored = await store.get(athleteId, date);
+    } catch {
+      res.status(500).json(databaseUnavailable);
+      return;
+    }
+
+    if (!stored) {
+      res.status(404).json({ message: "План на эту дату не найден" });
+      return;
+    }
+
+    await handleSmartAction(req, res, {
+      date,
+      athleteId,
+      action: req.body?.action,
+      day: {
+        workoutName: stored.workoutName,
+        plan: { ...stored.plan },
+      },
+    });
+  });
+
+  return app;
+}

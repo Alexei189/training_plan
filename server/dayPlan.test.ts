@@ -1,6 +1,9 @@
 import type { Server } from "node:http";
 
-import { app } from "./app";
+import { createApp } from "./app";
+import { createMemoryStore } from "./memoryStore";
+
+const app = createApp(createMemoryStore());
 
 let server: Server;
 let baseUrl = "";
@@ -290,5 +293,72 @@ describe("dayPlan mock", () => {
       workoutName: "Бег",
       plan: {},
     });
+  });
+});
+
+describe("dayPlan database errors", () => {
+  const failingApp = createApp({
+    async get() {
+      throw new Error("password=secret");
+    },
+    async set() {
+      throw new Error("ECONNREFUSED");
+    },
+  });
+
+  let failingServer: Server;
+  let failingUrl = "";
+
+  beforeAll(async () => {
+    await new Promise<void>((resolve) => {
+      failingServer = failingApp.listen(0, "127.0.0.1", () => resolve());
+    });
+
+    const address = failingServer.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Сервер не получил порт");
+    }
+
+    failingUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => {
+      failingServer.close((error) => (error ? reject(error) : resolve()));
+    });
+  });
+
+  it("ошибка базы отвечает 500 и не отдаёт текст драйвера", async () => {
+    const loaded = await fetch(`${failingUrl}/api/dayPlan?date=2026-11-04&athleteId=ivanov`);
+    expect(loaded.status).toBe(500);
+    const loadedBody = await loaded.text();
+    expect(JSON.parse(loadedBody)).toEqual({ message: "База недоступна" });
+    expect(loadedBody).not.toContain("secret");
+
+    const saved = await fetch(`${failingUrl}/api/saveBuilderDay`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        date: "2026-11-04",
+        athleteId: "ivanov",
+        workoutName: "Бег",
+        plan: { warmUp: "10 минут" },
+      }),
+    });
+    expect(saved.status).toBe(500);
+    const savedBody = await saved.text();
+    expect(JSON.parse(savedBody)).toEqual({ message: "База недоступна" });
+    expect(savedBody).not.toContain("ECONNREFUSED");
+
+    const action = await fetch(`${failingUrl}/api/smartAction`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: "2026-11-04", athleteId: "ivanov", action: "легче" }),
+    });
+    expect(action.status).toBe(500);
+    const actionBody = await action.text();
+    expect(JSON.parse(actionBody)).toEqual({ message: "База недоступна" });
+    expect(actionBody).not.toContain("secret");
   });
 });
