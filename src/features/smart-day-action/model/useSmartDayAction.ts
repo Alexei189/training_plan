@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  type SmartActionBody,
   setSmartActionProgress,
+  type SmartActionBody,
   useSmartActionMutation,
 } from "@/entities/day-plan";
 
-import { parseSmartAction, previewSmartAction, type SmartActionPreview } from "./parseSmartAction";
+import {
+  parseSmartAction,
+  previewSmartAction,
+  type SmartActionPreview,
+} from "./parseSmartAction";
 
 const emptyPreview: SmartActionPreview = { plan: {} };
 
@@ -33,7 +37,11 @@ function readSmartError(error: unknown): string | null {
     }
   }
 
-  if ("error" in error && typeof error.error === "string" && error.error.length > 0) {
+  if (
+    "error" in error &&
+    typeof error.error === "string" &&
+    error.error.length > 0
+  ) {
     return error.error;
   }
 

@@ -1,4 +1,6 @@
 export const appRoutes = {
+  login: "/login",
+  today: "/today",
   plan: "/plan",
   records: "/records",
   trainer: "/trainer",

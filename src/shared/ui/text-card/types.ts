@@ -1,7 +1,7 @@
-import { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 
-export interface TextCardProps  {
+export interface TextCardProps {
   header?: string;
   text?: string;
-  backgroundColor?: CSSProperties['backgroundColor'];
+  backgroundColor?: CSSProperties["backgroundColor"];
 }

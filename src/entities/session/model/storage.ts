@@ -1,32 +1,83 @@
-import { isRole, type Role, roles } from "@/shared/config/roles";
+import { isRole, roles } from "@/shared/config/roles";
 
-const ROLE_STORAGE_KEY = "training-plan-role";
+import type { StoredSession } from "./types";
 
-export function readStoredRole(): Role {
-  try {
-    const value = localStorage.getItem(ROLE_STORAGE_KEY);
-    if (isRole(value)) {
-      return value;
-    }
-  } catch {
-    // Хранилище недоступно — остаётся роль по умолчанию.
+export const SESSION_STORAGE_KEY = "training-plan-session";
+
+export type StoredSessionRead =
+  | { status: "valid"; session: StoredSession }
+  | { status: "expired" }
+  | { status: "absent" };
+
+function isStoredSession(value: unknown): value is StoredSession {
+  if (typeof value !== "object" || value === null) {
+    return false;
   }
 
-  return roles.athlete;
+  const item = value as Record<string, unknown>;
+
+  if (
+    !isRole(item.role) ||
+    typeof item.timeZone !== "string" ||
+    item.timeZone.length === 0
+  ) {
+    return false;
+  }
+
+  if (
+    typeof item.expiresAt !== "string" ||
+    Number.isNaN(Date.parse(item.expiresAt))
+  ) {
+    return false;
+  }
+
+  if (item.role === roles.athlete) {
+    return typeof item.athleteId === "string" && item.athleteId.length > 0;
+  }
+
+  return item.athleteId === null;
 }
 
-let cachedRole: Role | null = null;
+export function readStoredSession(): StoredSessionRead {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
 
-export function persistRole(role: Role) {
-  if (cachedRole === role) {
-    return;
+    if (!raw) {
+      return { status: "absent" };
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+
+    if (!isStoredSession(parsed)) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return { status: "absent" };
+    }
+
+    if (Date.parse(parsed.expiresAt) <= Date.now()) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return { status: "expired" };
+    }
+
+    return { status: "valid", session: parsed };
+  } catch {
+    return { status: "absent" };
   }
+}
 
-  cachedRole = role;
+export function persistSession(profile: StoredSession | null) {
+  const next = profile ? JSON.stringify(profile) : null;
 
   try {
-    localStorage.setItem(ROLE_STORAGE_KEY, role);
+    if (localStorage.getItem(SESSION_STORAGE_KEY) === next) {
+      return;
+    }
+
+    if (next) {
+      localStorage.setItem(SESSION_STORAGE_KEY, next);
+    } else {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    }
   } catch {
-    // Хранилище недоступно — роль останется только в текущей сессии.
+    // Хранилище недоступно — профиль останется только в текущей вкладке.
   }
 }

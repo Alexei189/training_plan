@@ -4,10 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>My App</title>
-    <script type="module" crossorigin src="/assets/index-Df9dYYUq.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DGzLFDSj.css">
+    <script type="module" crossorigin src="/assets/index-CTkZ-vEx.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-D1CoKqqD.css">
   <link rel="manifest" href="/manifest.webmanifest"></head>
   <body>
     <div id="root"></div>
+    <script>
+      if (
+        (location.hostname === "localhost" || location.hostname === "127.0.0.1") &&
+        "serviceWorker" in navigator
+      ) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          registrations.forEach((registration) => {
+            registration.unregister();
+          });
+        });
+      }
+    </script>
   </body>
 </html>

@@ -70,19 +70,21 @@ describe("useSmartDayAction", () => {
   });
 
   it("собирает куски по порядку и возвращает разобранный объект", async () => {
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      expect(JSON.parse(String(init?.body))).toEqual({
-        date: "2026-11-04",
-        athleteId: "ivanov",
-        action: "Сделай этот день легче",
-      });
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        expect(JSON.parse(String(init?.body))).toEqual({
+          date: "2026-11-04",
+          athleteId: "ivanov",
+          action: "Сделай этот день легче",
+        });
 
-      return sseResponse([
-        JSON.stringify({ text: '{"workoutName":"Бег"' }),
-        JSON.stringify({ text: ',"plan":{"main":"40"}}' }),
-        "[DONE]",
-      ]);
-    });
+        return sseResponse([
+          JSON.stringify({ text: '{"workoutName":"Бег"' }),
+          JSON.stringify({ text: ',"plan":{"main":"40"}}' }),
+          "[DONE]",
+        ]);
+      },
+    );
 
     vi.stubGlobal("fetch", fetchMock);
 

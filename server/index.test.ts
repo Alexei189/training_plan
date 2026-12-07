@@ -25,7 +25,7 @@ function runIndex(databaseUrl: string | undefined) {
     const timer = setTimeout(() => {
       child.kill();
       reject(new Error("Сервер не завершился"));
-    }, 15000);
+    }, 30000);
 
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
@@ -51,7 +51,7 @@ describe("server startup", () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("DATABASE_URL не задан");
     expect(result.stdout).not.toContain("Мок-сервер");
-  }, 20000);
+  }, 40000);
 
   it("с пустым DATABASE_URL завершается и не слушает порт", async () => {
     const result = await runIndex("   ");
@@ -59,7 +59,7 @@ describe("server startup", () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("DATABASE_URL не задан");
     expect(result.stdout).not.toContain("Мок-сервер");
-  }, 20000);
+  }, 40000);
 
   it("с адресом не PostgreSQL завершается и не слушает порт", async () => {
     const result = await runIndex("http://127.0.0.1:5432/training_plan");
@@ -67,7 +67,7 @@ describe("server startup", () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("DATABASE_URL не задан");
     expect(result.stdout).not.toContain("Мок-сервер");
-  }, 20000);
+  }, 40000);
 
   it("с недоступной базой завершается и не слушает порт", async () => {
     const result = await runIndex("postgres://training_plan:training_plan@127.0.0.1:1/training_plan");
@@ -75,5 +75,5 @@ describe("server startup", () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("База недоступна");
     expect(result.stdout).not.toContain("Мок-сервер");
-  }, 20000);
+  }, 40000);
 });

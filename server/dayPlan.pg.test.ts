@@ -1,7 +1,9 @@
 import type { Server } from "node:http";
 
+import { createPgAccountStore, createPgSessionStore, seedPgAccountsIfEmpty } from "./accounts";
 import { createApp } from "./app";
 import { createPgPool, createPgStore, databaseName, migrate, type PgPool } from "./db";
+import { loginRequest } from "./loginRequest";
 
 const testDatabaseUrl = "postgres://training_plan:training_plan@localhost:5432/training_plan_test";
 
@@ -24,13 +26,19 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
   let pool: PgPool;
   let server: Server;
   let baseUrl = "";
+  let coachCookie = "";
 
   beforeAll(async () => {
     assertTestDatabase(databaseUrl);
     pool = createPgPool(databaseUrl);
     await migrate(pool);
+    await seedPgAccountsIfEmpty(pool);
 
-    const app = createApp(createPgStore(pool));
+    const app = createApp({
+      days: createPgStore(pool),
+      accounts: createPgAccountStore(pool),
+      sessions: createPgSessionStore(pool),
+    });
 
     await new Promise<void>((resolve) => {
       server = app.listen(0, "127.0.0.1", () => resolve());
@@ -43,6 +51,13 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
     }
 
     baseUrl = `http://127.0.0.1:${address.port}`;
+    const login = await loginRequest(baseUrl, "coach", "coach");
+
+    if (login.status !== 200 || !login.cookie.startsWith("tp_session=")) {
+      throw new Error("Тренер не вошёл");
+    }
+
+    coachCookie = login.cookie;
   });
 
   afterAll(async () => {
@@ -62,14 +77,16 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
   async function postPlan(body: unknown) {
     return fetch(`${baseUrl}/api/saveBuilderDay`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: coachCookie },
       body: JSON.stringify(body),
     });
   }
 
   async function getPlan(date: string, athleteId: string) {
     const params = new URLSearchParams({ date, athleteId });
-    return fetch(`${baseUrl}/api/dayPlan?${params.toString()}`);
+    return fetch(`${baseUrl}/api/dayPlan?${params.toString()}`, {
+      headers: { Cookie: coachCookie },
+    });
   }
 
   async function rowCount(date: string, athleteId: string) {
@@ -184,7 +201,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
   it("умное действие без строки отвечает 404", async () => {
     const response = await fetch(`${baseUrl}/api/smartAction`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: coachCookie },
       body: JSON.stringify({
         date: "2026-11-08",
         athleteId: "ivanov",

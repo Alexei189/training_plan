@@ -1,9 +1,11 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import clsx from "clsx";
 
-import { RoleSwitch } from "@/features/switch-role";
+import { LogoutButton } from "@/features/logout";
 import { selectRole } from "@/entities/session";
 import { isRouteAllowed } from "@/shared/config/roleAccess";
+import { roles } from "@/shared/config/roles";
+import { appRoutes } from "@/shared/config/routes";
 import { useAppSelector } from "@/shared/lib/redux";
 
 import { menuItems } from "../model/menuItems";
@@ -12,8 +14,13 @@ import styles from "./TitleBar.module.css";
 
 function TitleBar() {
   const role = useAppSelector(selectRole);
-  const visibleItems = menuItems.filter((item) =>
-    isRouteAllowed(role, item.path),
+  const { pathname } = useLocation();
+  const visibleItems = role
+    ? menuItems.filter((item) => isRouteAllowed(role, item.path))
+    : [];
+  const showLogout = Boolean(
+    role &&
+    (pathname === appRoutes.plan || isRouteAllowed(roles.coach, pathname)),
   );
 
   return (
@@ -31,7 +38,7 @@ function TitleBar() {
           </NavLink>
         ))}
       </nav>
-      <RoleSwitch />
+      {showLogout ? <LogoutButton /> : null}
     </header>
   );
 }

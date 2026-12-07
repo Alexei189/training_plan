@@ -1,26 +1,76 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-import type { Role } from "@/shared/config/roles";
+import { sessionApi } from "../api/sessionApi";
 
-import { readStoredRole } from "./storage";
+import { readStoredSession } from "./storage";
+import type { SessionState, StoredSession } from "./types";
 
-export interface SessionState {
-  role: Role;
+function isUnauthorized(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    error.status === 401
+  );
+}
+
+export function createSessionState(read = readStoredSession()): SessionState {
+  if (read.status === "valid") {
+    return { profile: read.session, phase: "authenticated" };
+  }
+
+  if (read.status === "expired") {
+    return { profile: null, phase: "anonymous" };
+  }
+
+  return { profile: null, phase: "checking" };
 }
 
 const initialState: SessionState = {
-  role: readStoredRole(),
+  profile: null,
+  phase: "checking",
 };
 
 const sessionSlice = createSlice({
   name: "session",
   initialState,
   reducers: {
-    setRole: (state, action: PayloadAction<Role>) => {
-      state.role = action.payload;
+    setSessionProfile: (state, action: PayloadAction<StoredSession>) => {
+      state.profile = action.payload;
+      state.phase = "authenticated";
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addMatcher(
+        sessionApi.endpoints.login.matchFulfilled,
+        (state, action) => {
+          state.profile = action.payload;
+          state.phase = "authenticated";
+        },
+      )
+      .addMatcher(
+        sessionApi.endpoints.getSession.matchFulfilled,
+        (state, action) => {
+          state.profile = action.payload;
+          state.phase = "authenticated";
+        },
+      )
+      .addMatcher(
+        sessionApi.endpoints.getSession.matchRejected,
+        (state, action) => {
+          if (isUnauthorized(action.payload) || state.phase === "checking") {
+            state.profile = null;
+            state.phase = "anonymous";
+          }
+        },
+      )
+      .addMatcher(sessionApi.endpoints.logout.matchFulfilled, (state) => {
+        state.profile = null;
+        state.phase = "anonymous";
+      });
   },
 });
 
-export const { setRole } = sessionSlice.actions;
+export const { setSessionProfile } = sessionSlice.actions;
 export const sessionReducer = sessionSlice.reducer;
