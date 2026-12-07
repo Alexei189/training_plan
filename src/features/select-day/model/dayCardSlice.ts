@@ -1,7 +1,6 @@
-import { getDateString } from "@/shared/lib/date";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-const todayISO: string = new Date().toISOString();
+import { getDateString } from "@/shared/lib/date";
 
 export interface DayCardState {
   currentDate: string;

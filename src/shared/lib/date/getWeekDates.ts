@@ -17,5 +17,7 @@ export function getWeekDates(date: string): string[] {
   const monday = new Date(value);
   monday.setDate(value.getDate() - offsetToMonday);
 
-  return Array.from({ length: 7 }, (_, index) => shiftDate(getDateString(monday), index));
+  return Array.from({ length: 7 }, (_, index) =>
+    shiftDate(getDateString(monday), index),
+  );
 }

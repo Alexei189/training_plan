@@ -1,5 +1,8 @@
 import type { DayData } from "@/entities/day-plan";
-import { type PlanSectionKey, planSectionKeys } from "@/shared/config/planSections";
+import {
+  type PlanSectionKey,
+  planSectionKeys,
+} from "@/shared/config/planSections";
 
 export interface WeekDayDraft {
   workoutName: string;

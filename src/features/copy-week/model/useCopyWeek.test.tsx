@@ -145,9 +145,13 @@ describe("useCopyWeek", () => {
       })),
     );
     expect(JSON.stringify(pasted)).not.toContain("ivanov");
-    expect(vi.mocked(fetch).mock.calls.some((call) =>
-      requestUrl(call[0] as RequestInfo).includes("saveBuilderDay"),
-    )).toBe(false);
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some((call) =>
+          requestUrl(call[0] as RequestInfo).includes("saveBuilderDay"),
+        ),
+    ).toBe(false);
   });
 
   it("копирует одну запись и шесть пустых дней, пропуская неизвестный ключ", async () => {
@@ -158,9 +162,7 @@ describe("useCopyWeek", () => {
         const date = url.searchParams.get("date") ?? "";
 
         if (date === "2026-11-03") {
-          return jsonResponse(
-            dayBody(date, { main: "40", extra: "скрыто" }),
-          );
+          return jsonResponse(dayBody(date, { main: "40", extra: "скрыто" }));
         }
 
         return jsonResponse(dayBody(date));
@@ -169,7 +171,11 @@ describe("useCopyWeek", () => {
     const drafts = new Map<string, WeekDayDraft>([
       [
         "2026-11-04",
-        { workoutName: "Среда", activeKeys: ["warmUp"], texts: { warmUp: "10" } },
+        {
+          workoutName: "Среда",
+          activeKeys: ["warmUp"],
+          texts: { warmUp: "10" },
+        },
       ],
     ]);
     const { result } = renderCopy(drafts);
@@ -186,7 +192,9 @@ describe("useCopyWeek", () => {
       texts: { main: "40" },
     });
     expect(pasted?.[2].texts.warmUp).toBe("10");
-    expect(pasted?.filter((day) => day.activeKeys.length === 0)).toHaveLength(5);
+    expect(pasted?.filter((day) => day.activeKeys.length === 0)).toHaveLength(
+      5,
+    );
     expect(JSON.stringify(pasted)).not.toContain("скрыто");
   });
 

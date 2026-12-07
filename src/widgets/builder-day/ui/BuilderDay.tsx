@@ -184,13 +184,7 @@ function BuilderDay() {
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
   const weekDates = getWeekDates(currentDate);
-  const {
-    copyWeek,
-    pasteWeek,
-    hasWeek,
-    isCopying,
-    canCopy,
-  } = useCopyWeek({
+  const { copyWeek, pasteWeek, hasWeek, isCopying, canCopy } = useCopyWeek({
     athleteId,
     dates: weekDates,
     draftAt: (date) => {
@@ -396,7 +390,8 @@ function BuilderDay() {
 
       const dayBaseline = baselines[pair];
       const dirty = !dayBaseline || !draftsEqual(day, dayBaseline);
-      const openDay = date === currentDate && isEditing && day.activeKeys.length > 0;
+      const openDay =
+        date === currentDate && isEditing && day.activeKeys.length > 0;
 
       if (!dirty && !openDay) {
         continue;

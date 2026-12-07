@@ -1,9 +1,17 @@
 import type { Server } from "node:http";
 
+import { createMemoryAuth } from "./accounts";
 import { createApp } from "./app";
+import { loginRequest } from "./loginRequest";
 import { createMemoryStore } from "./memoryStore";
 
-const app = createApp(createMemoryStore());
+const auth = createMemoryAuth();
+const app = createApp({
+  days: createMemoryStore(),
+  accounts: auth.accounts,
+  sessions: auth.sessions,
+});
+let coachCookie = "";
 
 let server: Server;
 let baseUrl = "";
@@ -20,6 +28,13 @@ beforeAll(async () => {
   }
 
   baseUrl = `http://127.0.0.1:${address.port}`;
+  const login = await loginRequest(baseUrl, "coach", "coach");
+
+  if (login.status !== 200 || !login.cookie.startsWith("tp_session=")) {
+    throw new Error("Тренер не вошёл");
+  }
+
+  coachCookie = login.cookie;
 });
 
 afterAll(async () => {
@@ -31,7 +46,7 @@ afterAll(async () => {
 async function postPlan(body: unknown) {
   return fetch(`${baseUrl}/api/saveBuilderDay`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: coachCookie },
     body: JSON.stringify(body),
   });
 }
@@ -48,7 +63,9 @@ async function getPlan(date?: string, athleteId?: string) {
   }
 
   const query = params.size > 0 ? `?${params.toString()}` : "";
-  return fetch(`${baseUrl}/api/dayPlan${query}`);
+  return fetch(`${baseUrl}/api/dayPlan${query}`, {
+    headers: { Cookie: coachCookie },
+  });
 }
 
 describe("dayPlan mock", () => {
@@ -297,17 +314,23 @@ describe("dayPlan mock", () => {
 });
 
 describe("dayPlan database errors", () => {
+  const failingAuth = createMemoryAuth();
   const failingApp = createApp({
-    async get() {
-      throw new Error("password=secret");
+    days: {
+      async get() {
+        throw new Error("password=secret");
+      },
+      async set() {
+        throw new Error("ECONNREFUSED");
+      },
     },
-    async set() {
-      throw new Error("ECONNREFUSED");
-    },
+    accounts: failingAuth.accounts,
+    sessions: failingAuth.sessions,
   });
 
   let failingServer: Server;
   let failingUrl = "";
+  let failingCookie = "";
 
   beforeAll(async () => {
     await new Promise<void>((resolve) => {
@@ -321,6 +344,13 @@ describe("dayPlan database errors", () => {
     }
 
     failingUrl = `http://127.0.0.1:${address.port}`;
+    const login = await loginRequest(failingUrl, "coach", "coach");
+
+    if (login.status !== 200 || !login.cookie.startsWith("tp_session=")) {
+      throw new Error("Тренер не вошёл");
+    }
+
+    failingCookie = login.cookie;
   });
 
   afterAll(async () => {
@@ -330,7 +360,9 @@ describe("dayPlan database errors", () => {
   });
 
   it("ошибка базы отвечает 500 и не отдаёт текст драйвера", async () => {
-    const loaded = await fetch(`${failingUrl}/api/dayPlan?date=2026-11-04&athleteId=ivanov`);
+    const loaded = await fetch(`${failingUrl}/api/dayPlan?date=2026-11-04&athleteId=ivanov`, {
+      headers: { Cookie: failingCookie },
+    });
     expect(loaded.status).toBe(500);
     const loadedBody = await loaded.text();
     expect(JSON.parse(loadedBody)).toEqual({ message: "База недоступна" });
@@ -338,7 +370,7 @@ describe("dayPlan database errors", () => {
 
     const saved = await fetch(`${failingUrl}/api/saveBuilderDay`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: failingCookie },
       body: JSON.stringify({
         date: "2026-11-04",
         athleteId: "ivanov",
@@ -353,7 +385,7 @@ describe("dayPlan database errors", () => {
 
     const action = await fetch(`${failingUrl}/api/smartAction`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: failingCookie },
       body: JSON.stringify({ date: "2026-11-04", athleteId: "ivanov", action: "легче" }),
     });
     expect(action.status).toBe(500);

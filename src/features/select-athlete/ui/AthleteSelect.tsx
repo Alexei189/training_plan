@@ -22,7 +22,9 @@ function AthleteSelect() {
         value={athleteId}
         onChange={(event) => {
           const nextId = event.target.value;
-          dispatch(leaveGuard ? requestAthleteId(nextId) : setAthleteId(nextId));
+          dispatch(
+            leaveGuard ? requestAthleteId(nextId) : setAthleteId(nextId),
+          );
         }}
       >
         {mockAthletes.map((athlete) => (

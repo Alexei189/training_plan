@@ -1,18 +1,25 @@
 import type { ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
-import { useReturnToCurrentWeek } from "@/app/layouts/useReturnToCurrentWeek";
 import {
   requestAthleteId,
+  selectAthleteId,
   selectAthleteReducer,
   setAthleteId,
 } from "@/features/select-athlete";
 import { dayCardReducer, requestDate, setDate } from "@/features/select-day";
 import { baseApi } from "@/shared/api";
 import { getDateString, getWeekDates } from "@/shared/lib/date";
+import { useAppDispatch, useAppSelector } from "@/shared/lib/redux";
 
 import BuilderDay from "./BuilderDay";
 
@@ -37,7 +44,10 @@ const smart = vi.hoisted(() => {
       isLoading: false,
       preview: { plan: {} as Record<string, string> },
     },
-    setPreview(preview: { workoutName?: string; plan: Record<string, string> }) {
+    setPreview(preview: {
+      workoutName?: string;
+      plan: Record<string, string>;
+    }) {
       api.snapshot = { ...api.snapshot, preview };
       api.listeners.forEach((listener) => {
         listener();
@@ -94,8 +104,23 @@ vi.mock("@/features/select-day", async () => {
   };
 });
 
+function useReturnToCurrentWeekInTest() {
+  const athleteId = useAppSelector(selectAthleteId);
+  const dispatch = useAppDispatch();
+  const previousAthleteId = useRef(athleteId);
+
+  useEffect(() => {
+    if (previousAthleteId.current === athleteId) {
+      return;
+    }
+
+    previousAthleteId.current = athleteId;
+    dispatch(setDate(getDateString()));
+  }, [athleteId, dispatch]);
+}
+
 function Harness() {
-  useReturnToCurrentWeek();
+  useReturnToCurrentWeekInTest();
   return <BuilderDay />;
 }
 
@@ -152,7 +177,12 @@ describe("BuilderDay", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        const raw =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url;
         const url = new URL(raw, "http://localhost");
         const date = url.searchParams.get("date") ?? "2026-11-04";
 
@@ -892,7 +922,9 @@ describe("BuilderDay", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Действия" }));
     fireEvent.click(
-      screen.getByRole("menuitem", { name: "Замени основную работу на интервалы" }),
+      screen.getByRole("menuitem", {
+        name: "Замени основную работу на интервалы",
+      }),
     );
 
     expect(screen.getByRole("textbox", { name: "Разминка" })).toHaveValue(
@@ -1025,7 +1057,9 @@ describe("BuilderDay", () => {
     const { store } = renderBuilder();
 
     fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-    expect(screen.getByRole("menuitem", { name: "Копировать неделю" })).toBeDisabled();
+    expect(
+      screen.getByRole("menuitem", { name: "Копировать неделю" }),
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Действия" }));
 
     dayPlan.current = {
@@ -1037,7 +1071,9 @@ describe("BuilderDay", () => {
 
     await waitFor(() => {
       fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-      expect(screen.getByRole("menuitem", { name: "Копировать неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Копировать неделю" }),
+      ).toBeEnabled();
     });
   });
 
@@ -1051,11 +1087,17 @@ describe("BuilderDay", () => {
 
     await waitFor(() => {
       fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-      expect(screen.getByRole("menuitem", { name: "Копировать неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Копировать неделю" }),
+      ).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Копировать неделю" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Копировать неделю" }),
+    );
     await waitFor(() => {
-      expect(screen.getByRole("menuitem", { name: "Вставить неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Вставить неделю" }),
+      ).toBeEnabled();
     });
 
     fireEvent.change(screen.getByRole("textbox", { name: "Разминка" }), {
@@ -1067,14 +1109,18 @@ describe("BuilderDay", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Вставить неделю" }));
 
     expect(save).not.toHaveBeenCalled();
-    expect(screen.getByRole("textbox", { name: "Разминка" })).toHaveValue("легко");
+    expect(screen.getByRole("textbox", { name: "Разминка" })).toHaveValue(
+      "легко",
+    );
 
     act(() => {
       store.dispatch(setDate("2026-11-18"));
     });
     fireEvent.click(screen.getByRole("button", { name: "Действия" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Вставить неделю" }));
-    expect(screen.getByRole("textbox", { name: "Разминка" })).toHaveValue("легко");
+    expect(screen.getByRole("textbox", { name: "Разминка" })).toHaveValue(
+      "легко",
+    );
 
     act(() => {
       store.dispatch(setDate("2026-11-04"));
@@ -1094,11 +1140,17 @@ describe("BuilderDay", () => {
 
     await waitFor(() => {
       fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-      expect(screen.getByRole("menuitem", { name: "Копировать неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Копировать неделю" }),
+      ).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Копировать неделю" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Копировать неделю" }),
+    );
     await waitFor(() => {
-      expect(screen.getByRole("menuitem", { name: "Вставить неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Вставить неделю" }),
+      ).toBeEnabled();
     });
 
     act(() => {
@@ -1113,10 +1165,12 @@ describe("BuilderDay", () => {
       store.dispatch(setDate(getWeekDates(getDateString())[2]));
     });
 
-    expect(screen.getByRole("textbox", { name: "Название тренировки" })).toHaveValue(
-      "Среда",
+    expect(
+      screen.getByRole("textbox", { name: "Название тренировки" }),
+    ).toHaveValue("Среда");
+    expect(screen.getByRole("textbox", { name: "Разминка" })).toHaveValue(
+      "легко",
     );
-    expect(screen.getByRole("textbox", { name: "Разминка" })).toHaveValue("легко");
   });
 
   it("пустой слот очищает черновик целевого дня", async () => {
@@ -1131,9 +1185,9 @@ describe("BuilderDay", () => {
       store.dispatch(setDate("2026-11-09"));
     });
     await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Основная работа" })).toHaveValue(
-        "старое",
-      );
+      expect(
+        screen.getByRole("textbox", { name: "Основная работа" }),
+      ).toHaveValue("старое");
     });
 
     dayPlan.current = {
@@ -1146,11 +1200,17 @@ describe("BuilderDay", () => {
     });
     await waitFor(() => {
       fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-      expect(screen.getByRole("menuitem", { name: "Копировать неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Копировать неделю" }),
+      ).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Копировать неделю" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Копировать неделю" }),
+    );
     await waitFor(() => {
-      expect(screen.getByRole("menuitem", { name: "Вставить неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Вставить неделю" }),
+      ).toBeEnabled();
     });
 
     act(() => {
@@ -1159,7 +1219,9 @@ describe("BuilderDay", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Вставить неделю" }));
 
     expect(save).not.toHaveBeenCalled();
-    expect(screen.queryByRole("textbox", { name: "Основная работа" })).toBeNull();
+    expect(
+      screen.queryByRole("textbox", { name: "Основная работа" }),
+    ).toBeNull();
   });
 
   it("сохранение ухода пишет все изменённые дни недели", async () => {
@@ -1172,11 +1234,17 @@ describe("BuilderDay", () => {
 
     await waitFor(() => {
       fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-      expect(screen.getByRole("menuitem", { name: "Копировать неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Копировать неделю" }),
+      ).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Копировать неделю" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Копировать неделю" }),
+    );
     await waitFor(() => {
-      expect(screen.getByRole("menuitem", { name: "Вставить неделю" })).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Вставить неделю" }),
+      ).toBeEnabled();
     });
     act(() => {
       store.dispatch(setDate("2026-11-11"));
@@ -1225,7 +1293,9 @@ describe("BuilderDay", () => {
         screen.getByRole("menuitem", { name: "Копировать неделю" }),
       ).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Копировать неделю" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Копировать неделю" }),
+    );
     await waitFor(() => {
       expect(
         screen.getByRole("menuitem", { name: "Вставить неделю" }),

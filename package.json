@@ -6,10 +6,12 @@
     "server": "tsx --env-file=.env server/index.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "lint": "eslint .",
+    "check:architecture": "eslint src server && node scripts/check-import-case.mjs",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:db": "TEST_DB=1 DATABASE_URL=postgres://training_plan:training_plan@localhost:5432/training_plan_test vitest run server/dayPlan.pg.test.ts",
+    "test:db": "TEST_DB=1 DATABASE_URL=postgres://training_plan:training_plan@localhost:5432/training_plan_test vitest run --no-file-parallelism server/dayPlan.pg.test.ts server/session.pg.test.ts",
     "test:ui": "vitest --ui"
   },
   "dependencies": {
@@ -22,6 +24,7 @@
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@conarti/eslint-plugin-feature-sliced": "^2.0.1",
     "@eslint/js": "^9.39.5",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
