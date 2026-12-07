@@ -1,4 +1,19 @@
-export { selectRole } from "./model/selectors";
-export type { SessionState } from "./model/sessionSlice";
-export { sessionReducer, setRole } from "./model/sessionSlice";
-export { persistRole } from "./model/storage";
+import "./api/sessionApi";
+
+export {
+  useGetSessionQuery,
+  useLoginMutation,
+  useLogoutMutation,
+} from "./api/sessionApi";
+export {
+  selectRole,
+  selectSessionPhase,
+  selectSessionProfile,
+} from "./model/selectors";
+export {
+  createSessionState,
+  sessionReducer,
+  setSessionProfile,
+} from "./model/sessionSlice";
+export { persistSession, SESSION_STORAGE_KEY } from "./model/storage";
+export type { SessionState, StoredSession } from "./model/types";

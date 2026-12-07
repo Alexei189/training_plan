@@ -29,14 +29,23 @@ export function parseSmartAction(text: string): ParsedSmartAction | null {
       return null;
     }
 
-    if (!("plan" in data) || typeof data.plan !== "object" || data.plan === null || Array.isArray(data.plan)) {
+    if (
+      !("plan" in data) ||
+      typeof data.plan !== "object" ||
+      data.plan === null ||
+      Array.isArray(data.plan)
+    ) {
       return null;
     }
 
     const plan: Record<string, string> = {};
 
     for (const [key, value] of Object.entries(data.plan)) {
-      if (key === "workoutName" || key === "athleteId" || typeof value !== "string") {
+      if (
+        key === "workoutName" ||
+        key === "athleteId" ||
+        typeof value !== "string"
+      ) {
         continue;
       }
 
@@ -59,18 +68,28 @@ export function previewSmartAction(text: string): SmartActionPreview {
   const preview: SmartActionPreview = { plan: {} };
   let index = 0;
 
-  skipWhitespace(source, () => index, (next) => {
-    index = next;
-  });
+  skipWhitespace(
+    source,
+    () => index,
+    (next) => {
+      index = next;
+    },
+  );
 
   if (source[index] !== "{") {
     return preview;
   }
 
   index += 1;
-  readObject(source, () => index, (next) => {
-    index = next;
-  }, [], preview);
+  readObject(
+    source,
+    () => index,
+    (next) => {
+      index = next;
+    },
+    [],
+    preview,
+  );
 
   return preview;
 }

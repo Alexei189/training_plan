@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 
-import { App } from "@/app";
+import { App } from "./app/App";
 
 import "@/app/styles/index.css";
 
@@ -15,23 +15,27 @@ if (!container) {
 if (import.meta.env.DEV && "serviceWorker" in navigator) {
   const hadController = navigator.serviceWorker.controller !== null;
 
-  void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
-    if (registrations.length === 0 && !hadController) {
-      return;
-    }
+  void navigator.serviceWorker
+    .getRegistrations()
+    .then(async (registrations) => {
+      if (registrations.length === 0 && !hadController) {
+        return;
+      }
 
-    await Promise.all(registrations.map((registration) => registration.unregister()));
+      await Promise.all(
+        registrations.map((registration) => registration.unregister()),
+      );
 
-    if ("caches" in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((key) => caches.delete(key)));
-    }
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
 
-    if (hadController && sessionStorage.getItem("dev-sw-reset") !== "1") {
-      sessionStorage.setItem("dev-sw-reset", "1");
-      window.location.reload();
-    }
-  });
+      if (hadController && sessionStorage.getItem("dev-sw-reset") !== "1") {
+        sessionStorage.setItem("dev-sw-reset", "1");
+        window.location.reload();
+      }
+    });
 }
 
 const updateSW = registerSW({

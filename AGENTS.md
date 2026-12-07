@@ -14,6 +14,8 @@ SPA на **FSD + RTK Query**. Алиас `@/*` → `src/*`. Роли: `athlete`,
 | Команда | Назначение |
 |---|---|
 | `npm run dev` | Vite + мок, прокси `/api` → `http://localhost:3001` |
+| `npm run lint` | ESLint, включая FSD |
+| `npm run check:architecture` | FSD + регистр `@/*` + граница `server/` |
 | `npm run typecheck` | Проверка типов (после серии правок) |
 | `npx vitest run <path>` | Тесты по затронутым модулям (тест лежит рядом с модулем) |
 | `./scripts/verify.sh` | Единая проверка перед завершением задачи |
@@ -23,7 +25,7 @@ SPA на **FSD + RTK Query**. Алиас `@/*` → `src/*`. Роли: `athlete`,
 Парные правила: «нельзя» → «нужно».
 
 - **Слайс.** Нужно: импорт из `index.ts` (`@/entities/day-plan`). Нельзя: из внутреннего файла (`@/entities/day-plan/model/...`).
-- **Слои.** Нужно: зависимость только вниз `app → pages → widgets → features → entities → shared`; общее — в `shared` или ниже. Нельзя: импорт из слоя выше и из соседнего слайса того же слоя.
+- **Слои.** Нужно: зависимость только вниз `app → pages → widgets → features → entities → shared`; общее — в `shared` или ниже. Нельзя: импорт из слоя выше и из соседнего слайса того же слоя. Ограничения проверяет ESLint (`@conarti/eslint-plugin-feature-sliced`); подробности — `docs/guides/architecture-enforcement.md`. Нельзя обходить их глубокими импортами и широкими eslint-disable.
 - **API.** Нужно: один `createApi` в `src/shared/api/baseApi.ts` (`baseUrl: "/api"`, пустые эндпоинты) и `injectEndpoints` в `entities/*/api`. Нельзя: второй `createApi` и прямой `fetch`.
 - **Теги.** Нужно: у запроса `providesTags`, у мутации `invalidatesTags` тех же тегов `baseApi`. Нельзя: запрос или мутация без этих тегов.
 - **Клиентское состояние.** Нужно: `createSlice` в `model/` владельца; чтение и запись через `useAppSelector` / `useAppDispatch` из `src/shared/lib/redux`. Нельзя: класть роль и выбранный день в `shared` или `app`.

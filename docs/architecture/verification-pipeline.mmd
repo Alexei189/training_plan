@@ -1,0 +1,27 @@
+flowchart TB
+  START(["Pull Request / Изменения агента"])
+
+  S1["ESLint"]
+  S2["FSD Architecture Check"]
+  S3["TypeScript"]
+  S4["Unit Tests"]
+  S5["Production Build"]
+  S6["PostgreSQL Integration Tests"]
+  S7["Browser E2E"]
+
+  Q{"All checks passed?"}
+  BLOCK["Merge blocked"]
+  GH["Required GitHub Checks"]
+  OK(["Merge allowed"])
+
+  START --> S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> Q
+  Q -->|No| BLOCK
+  Q -->|Yes| GH --> OK
+
+  classDef terminal fill:#e8f4fc,stroke:#5b9bd5,color:#1a3a5c
+  classDef fail fill:#fde8e8,stroke:#c55b5b,color:#5c1a1a
+  classDef ok fill:#e8fce8,stroke:#5bc55b,color:#1a5c1a
+
+  class START,S1,S2,S3,S4,S5,S6,S7,GH terminal
+  class BLOCK fail
+  class OK ok

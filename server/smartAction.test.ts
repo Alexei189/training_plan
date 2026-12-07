@@ -1,11 +1,19 @@
 import type { Server } from "node:http";
 import { request as httpRequest } from "node:http";
 
+import { createMemoryAuth } from "./accounts";
 import { createApp } from "./app";
+import { loginRequest } from "./loginRequest";
 import { createMemoryStore } from "./memoryStore";
 import { setSmartActionChunkSource, type SmartActionMessages } from "./smartAction";
 
-const app = createApp(createMemoryStore());
+const auth = createMemoryAuth();
+const app = createApp({
+  days: createMemoryStore(),
+  accounts: auth.accounts,
+  sessions: auth.sessions,
+});
+let coachCookie = "";
 
 let server: Server;
 let baseUrl = "";
@@ -23,6 +31,13 @@ beforeAll(async () => {
   }
 
   baseUrl = `http://127.0.0.1:${address.port}`;
+  const login = await loginRequest(baseUrl, "coach", "coach");
+
+  if (login.status !== 200 || !login.cookie.startsWith("tp_session=")) {
+    throw new Error("Тренер не вошёл");
+  }
+
+  coachCookie = login.cookie;
 });
 
 afterAll(async () => {
@@ -57,6 +72,7 @@ function postJson(path: string, body: unknown) {
           headers: {
             "Content-Type": "application/json",
             "Content-Length": Buffer.byteLength(payload),
+            Cookie: coachCookie,
           },
         },
         (res) => {
@@ -81,14 +97,16 @@ function postJson(path: string, body: unknown) {
 async function postPlan(body: unknown) {
   return fetch(`${baseUrl}/api/saveBuilderDay`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: coachCookie },
     body: JSON.stringify(body),
   });
 }
 
 async function getPlan(date: string, athleteId: string) {
   const params = new URLSearchParams({ date, athleteId });
-  return fetch(`${baseUrl}/api/dayPlan?${params.toString()}`);
+  return fetch(`${baseUrl}/api/dayPlan?${params.toString()}`, {
+    headers: { Cookie: coachCookie },
+  });
 }
 
 function header(headers: Record<string, string | string[] | undefined>, name: string) {
@@ -329,6 +347,7 @@ describe("smartAction", () => {
       plan: { main: "ровно" },
     });
 
+    // eslint-disable-next-line require-yield -- источник сразу падает до первого chunk
     setSmartActionChunkSource(async function* () {
       throw new Error("down");
     });
@@ -450,6 +469,7 @@ describe("smartAction", () => {
           headers: {
             "Content-Type": "application/json",
             "Content-Length": Buffer.byteLength(payload),
+            Cookie: coachCookie,
           },
         },
         (res) => {

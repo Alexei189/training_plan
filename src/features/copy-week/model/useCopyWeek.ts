@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
-import { dayPlanApi, useGetDayPlanQuery, type DayData } from "@/entities/day-plan";
+import {
+  type DayData,
+  dayPlanApi,
+  useGetDayPlanQuery,
+} from "@/entities/day-plan";
 import { useAppDispatch } from "@/shared/lib/redux";
 
 import {

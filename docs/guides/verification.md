@@ -2,12 +2,19 @@
 
 Load when: завершаешь задачу, пишешь тесты, правишь `JOURNAL.md` или дельту.
 
+Схема всей системы harness (AGENTS, verify, FSD, test harness): [`docs/architecture/harness.md`](../architecture/harness.md).
+
 ## Перед завершением задачи
 
 Запусти `./scripts/verify.sh` и приложи вывод. Скрипт из корня репозитория выполняет:
 
-1. `npm run typecheck` — `tsc -b --noEmit`.
-2. `npm run test:run` — полный прогон Vitest.
+1. `npm run lint` — ESLint (в т.ч. FSD).
+2. `npm run check:architecture` — ESLint `src`/`server` и проверка регистра `@/*`.
+3. `npm run typecheck` — `tsc -b --noEmit`.
+4. `npm run test:run` — полный Vitest (включая `scripts/architecture-enforcement.test.ts`).
+5. `npm run build` — production-сборка.
+
+`npm run test:db` в обязательный локальный прогон не входит (нужна тестовая PostgreSQL).
 
 Падение любой команды останавливает скрипт.
 

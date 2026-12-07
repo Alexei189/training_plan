@@ -2,7 +2,13 @@ import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 
 import { baseApi } from "@/shared/api";
 
-import { DayArgs, DayData, SaveBuilderDayBody, SmartActionBody } from "../model/types";
+import {
+  DayArgs,
+  DayData,
+  SaveBuilderDayBody,
+  SmartActionBody,
+} from "../model/types";
+
 import { notifySmartActionProgress } from "./smartActionProgress";
 
 type SmartActionResult = { data: string } | { error: FetchBaseQueryError };
@@ -33,6 +39,7 @@ export const dayPlanApi = baseApi.injectEndpoints({
         try {
           const response = await fetch("/api/smartAction", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               date: arg.date,
@@ -44,7 +51,12 @@ export const dayPlanApi = baseApi.injectEndpoints({
           const contentType = response.headers.get("Content-Type") ?? "";
 
           if (!response.ok || !contentType.includes("text/event-stream")) {
-            return { error: { status: response.status, data: await readError(response) } };
+            return {
+              error: {
+                status: response.status,
+                data: await readError(response),
+              },
+            };
           }
 
           const reader = response.body?.getReader();
@@ -186,5 +198,8 @@ async function readEventStream(
   return { data: accumulated };
 }
 
-export const { useGetDayPlanQuery, useSaveBuilderDayMutation, useSmartActionMutation } =
-  dayPlanApi;
+export const {
+  useGetDayPlanQuery,
+  useSaveBuilderDayMutation,
+  useSmartActionMutation,
+} = dayPlanApi;

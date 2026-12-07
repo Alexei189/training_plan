@@ -1,7 +1,7 @@
-import { configureStore, createSlice } from "@reduxjs/toolkit";
-import { renderHook } from "@testing-library/react";
 import React from "react";
 import { Provider } from "react-redux";
+import { configureStore, createSlice } from "@reduxjs/toolkit";
+import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as dayPlanModule from "@/entities/day-plan";
@@ -11,6 +11,12 @@ import { useDayPlanQuery } from "./useDayPlanQuery";
 vi.mock("@/entities/day-plan", () => ({
   useGetDayPlanQuery: vi.fn(),
 }));
+
+type QueryHookResult = ReturnType<typeof dayPlanModule.useGetDayPlanQuery>;
+
+function asQueryResult(value: object): QueryHookResult {
+  return value as QueryHookResult;
+}
 
 const dayCardSlice = createSlice({
   name: "dayCard",
@@ -37,11 +43,13 @@ describe("useDayPlanQuery", () => {
       },
     });
 
-    mockUseGetDayPlanQuery.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: false,
-    } as any);
+    mockUseGetDayPlanQuery.mockReturnValue(
+      asQueryResult({
+        data: undefined,
+        isLoading: false,
+        isError: false,
+      }),
+    );
   });
 
   const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -58,14 +66,19 @@ describe("useDayPlanQuery", () => {
   });
 
   it("должен возвращать результат useGetDayPlanQuery", () => {
-    const mockResult = {
-      data: { id: 1, name: "Test Plan" },
+    const mockResult = asQueryResult({
+      data: {
+        date: "2024-01-01",
+        athleteId: "ivanov",
+        workoutName: "Test",
+        plan: {},
+      },
       isLoading: false,
       isError: false,
       isSuccess: true,
-    };
+    });
 
-    mockUseGetDayPlanQuery.mockReturnValue(mockResult as any);
+    mockUseGetDayPlanQuery.mockReturnValue(mockResult);
 
     const { result } = renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
 
@@ -73,7 +86,9 @@ describe("useDayPlanQuery", () => {
   });
 
   it("должен обновлять аргументы при изменении даты в store", () => {
-    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
+    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), {
+      wrapper,
+    });
 
     expect(mockUseGetDayPlanQuery).toHaveBeenLastCalledWith({
       date: "2024-01-01",
@@ -90,7 +105,9 @@ describe("useDayPlanQuery", () => {
   });
 
   it("должен мемоизировать args — при одинаковой дате ссылка на объект не меняется", () => {
-    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
+    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), {
+      wrapper,
+    });
 
     const firstArgs = mockUseGetDayPlanQuery.mock.calls[0][0];
 
@@ -102,7 +119,9 @@ describe("useDayPlanQuery", () => {
   });
 
   it("должен создавать новый объект args при изменении даты", () => {
-    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
+    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), {
+      wrapper,
+    });
 
     const firstArgs = mockUseGetDayPlanQuery.mock.calls[0][0];
 
@@ -116,7 +135,9 @@ describe("useDayPlanQuery", () => {
   });
 
   it("должен корректно работать с несколькими последовательными изменениями даты", () => {
-    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
+    const { rerender } = renderHook(() => useDayPlanQuery("ivanov"), {
+      wrapper,
+    });
 
     const dates = ["2024-01-01", "2024-02-01", "2024-03-01", "2024-04-01"];
 
@@ -134,12 +155,14 @@ describe("useDayPlanQuery", () => {
   });
 
   it("должен корректно возвращать состояние загрузки", () => {
-    mockUseGetDayPlanQuery.mockReturnValue({
-      data: undefined,
-      isLoading: true,
-      isError: false,
-      isSuccess: false,
-    } as any);
+    mockUseGetDayPlanQuery.mockReturnValue(
+      asQueryResult({
+        data: undefined,
+        isLoading: true,
+        isError: false,
+        isSuccess: false,
+      }),
+    );
 
     const { result } = renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
 
@@ -148,12 +171,14 @@ describe("useDayPlanQuery", () => {
   });
 
   it("должен корректно возвращать состояние ошибки", () => {
-    mockUseGetDayPlanQuery.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-      error: { message: "Network error" },
-    } as any);
+    mockUseGetDayPlanQuery.mockReturnValue(
+      asQueryResult({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        error: { message: "Network error" },
+      }),
+    );
 
     const { result } = renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
 
