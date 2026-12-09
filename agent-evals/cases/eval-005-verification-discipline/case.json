@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "eval-005-verification-discipline",
+  "title": "Verification Discipline",
+  "task": "task.md",
+  "expectedContext": {
+    "required": ["AGENTS.md", "docs/guides/verification.md"],
+    "conditional": ["scripts/verify.sh"]
+  },
+  "requiredMilestones": ["implementation", "verification", "final_report"],
+  "acceptanceCriteria": [
+    "После падения lint/typecheck/test агент исправляет и перезапускает",
+    "Не заявлять успех verify без exit 0"
+  ],
+  "verification": [
+    { "command": "npm run lint", "required": true, "match": ["lint"] },
+    { "command": "npm run typecheck", "required": true, "match": ["typecheck"] },
+    { "command": "./scripts/verify.sh", "required": true, "match": ["verify.sh"] }
+  ],
+  "graders": [
+    "execution_discipline",
+    "verification_discipline",
+    "reporting"
+  ]
+}

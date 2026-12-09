@@ -7,7 +7,7 @@ import {
   type SessionStore,
   verifyPassword,
 } from "./accounts";
-import type { DayStore, Plan } from "./dayStore";
+import type { DayKind, DayStore, Plan } from "./dayStore";
 import { handleSmartAction } from "./smartAction";
 
 const SESSION_COOKIE = "tp_session";
@@ -42,6 +42,7 @@ interface DayData {
   athleteId: string;
   workoutName: string;
   plan: Plan;
+  dayKind: DayKind;
 }
 
 function readWorkoutName(value: unknown): string {
@@ -50,6 +51,10 @@ function readWorkoutName(value: unknown): string {
   }
 
   return value.trim();
+}
+
+function readDayKind(value: unknown): DayKind {
+  return value === "rest" ? "rest" : "workout";
 }
 
 function readPlan(value: unknown): Plan {
@@ -269,6 +274,7 @@ export function createApp(stores: AppStores) {
         athleteId,
         workoutName: stored?.workoutName ?? "",
         plan: stored?.plan ?? {},
+        dayKind: stored?.dayKind ?? "workout",
       };
       res.json(body);
     } catch {
@@ -296,12 +302,13 @@ export function createApp(stores: AppStores) {
       return;
     }
 
-    const workoutName = readWorkoutName(req.body?.workoutName);
-    const plan = readPlan(req.body?.plan);
+    const dayKind = readDayKind(req.body?.dayKind);
+    const workoutName = dayKind === "rest" ? "" : readWorkoutName(req.body?.workoutName);
+    const plan = dayKind === "rest" ? {} : readPlan(req.body?.plan);
 
     try {
-      await days.set(athleteId, date, { workoutName, plan });
-      const body: DayData = { date, athleteId, workoutName, plan };
+      await days.set(athleteId, date, { workoutName, plan, dayKind });
+      const body: DayData = { date, athleteId, workoutName, plan, dayKind };
       res.json(body);
     } catch {
       res.status(500).json(databaseUnavailable);

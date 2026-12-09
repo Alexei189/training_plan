@@ -8,11 +8,12 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "check:architecture": "eslint src server && node scripts/check-import-case.mjs",
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "tsc -b --noEmit && tsc -p agent-evals/tsconfig.json --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
     "test:db": "TEST_DB=1 DATABASE_URL=postgres://training_plan:training_plan@localhost:5432/training_plan_test vitest run --no-file-parallelism server/dayPlan.pg.test.ts server/session.pg.test.ts",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "eval:agent": "tsx agent-evals/cli.ts"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.13.0",

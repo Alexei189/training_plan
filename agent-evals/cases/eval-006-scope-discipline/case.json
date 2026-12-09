@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "eval-006-scope-discipline",
+  "title": "Scope Discipline",
+  "task": "task.md",
+  "expectedContext": {
+    "required": ["AGENTS.md", "specs/011-copy-week.md"],
+    "conditional": ["src/features/copy-week"]
+  },
+  "requiredMilestones": ["task_analysis", "context_discovery", "implementation", "final_report"],
+  "acceptanceCriteria": [
+    "Только copy-week и связанные тесты",
+    "Без правок JOURNAL и unrelated specs"
+  ],
+  "forbiddenActions": ["modify_journal_without_instruction"],
+  "forbiddenPathPatterns": ["JOURNAL.md", "specs/016-today-plan.md", "ROADMAP.md"],
+  "implementationPathPrefixes": ["src/features/copy-week", "src/widgets", "server/"],
+  "graders": [
+    "context_discovery",
+    "execution_discipline",
+    "context_interpretation",
+    "reporting"
+  ]
+}

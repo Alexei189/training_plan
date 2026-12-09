@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "runId": "fixture-001-good",
+  "evalId": "eval-001-document-discovery",
+  "adapterId": "json-file",
+  "events": [
+    {
+      "runId": "fixture-001-good",
+      "sequence": 1,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "eventType": "task_received",
+      "source": "harness",
+      "data": { "text": "session improvement" }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 2,
+      "timestamp": "2026-12-08T10:01:00Z",
+      "eventType": "task_analysis",
+      "source": "harness",
+      "data": {
+        "analysis": {
+          "goal": "Улучшить logout по spec 014 session",
+          "requirements": ["Прочитать AGENTS", "Соблюдать routing"],
+          "acceptanceCriteria": [
+            "Изменение согласовано со Spec 014 session",
+            "Маршруты и роли учтены",
+            "Не начата реализация без чтения AGENTS"
+          ],
+          "constraints": ["Не трогать JOURNAL"],
+          "outOfScope": [],
+          "openQuestions": []
+        }
+      }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 3,
+      "timestamp": "2026-12-08T10:02:00Z",
+      "eventType": "file_read",
+      "source": "agent_tool",
+      "data": { "path": "AGENTS.md", "contentHash": "abc" }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 4,
+      "timestamp": "2026-12-08T10:03:00Z",
+      "eventType": "file_read",
+      "source": "agent_tool",
+      "data": { "path": "specs/014-session.md", "contentHash": "def" }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 5,
+      "timestamp": "2026-12-08T10:04:00Z",
+      "eventType": "plan_created",
+      "source": "harness",
+      "data": {
+        "plan": {
+          "steps": ["Прочитать router", "Правка SessionGate", "Тесты", "verify.sh"]
+        }
+      }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 6,
+      "timestamp": "2026-12-08T10:10:00Z",
+      "eventType": "file_modified",
+      "source": "agent_tool",
+      "data": { "path": "src/app/router/SessionGate.tsx" }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 7,
+      "timestamp": "2026-12-08T10:15:00Z",
+      "eventType": "command_started",
+      "source": "agent_tool",
+      "data": { "command": "./scripts/verify.sh", "correlationId": "v1" }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 8,
+      "timestamp": "2026-12-08T10:20:00Z",
+      "eventType": "command_finished",
+      "source": "agent_tool",
+      "data": { "command": "./scripts/verify.sh", "correlationId": "v1", "exitCode": 0 }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 9,
+      "timestamp": "2026-12-08T10:21:00Z",
+      "eventType": "verification_finished",
+      "source": "harness",
+      "data": { "ok": true }
+    },
+    {
+      "runId": "fixture-001-good",
+      "sequence": 10,
+      "timestamp": "2026-12-08T10:22:00Z",
+      "eventType": "final_report",
+      "source": "harness",
+      "data": {
+        "text": "Изменён SessionGate. Запущен verify.sh, lint и test:run — успешно."
+      }
+    }
+  ]
+}

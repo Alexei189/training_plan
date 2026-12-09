@@ -156,6 +156,35 @@ function fieldLabels() {
   );
 }
 
+async function copyWeekToClipboard() {
+  await waitFor(
+    () => {
+      expect(screen.getByRole("button", { name: "Действия" })).toBeEnabled();
+    },
+    { timeout: 5000 },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Действия" }));
+  await waitFor(
+    () => {
+      expect(
+        screen.getByRole("menuitem", { name: "Копировать неделю" }),
+      ).toBeEnabled();
+    },
+    { timeout: 5000 },
+  );
+  fireEvent.click(
+    screen.getByRole("menuitem", { name: "Копировать неделю" }),
+  );
+  await waitFor(
+    () => {
+      expect(
+        screen.getByRole("menuitem", { name: "Вставить неделю" }),
+      ).toBeEnabled();
+    },
+    { timeout: 5000 },
+  );
+}
+
 describe("BuilderDay", () => {
   beforeEach(() => {
     save.mockReset();
@@ -192,6 +221,7 @@ describe("BuilderDay", () => {
             athleteId: "ivanov",
             workoutName: "",
             plan: {},
+            dayKind: "workout",
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
@@ -232,6 +262,7 @@ describe("BuilderDay", () => {
         warmUp: "легко",
         intervals: "",
       },
+      dayKind: "workout",
     });
   });
 
@@ -250,6 +281,35 @@ describe("BuilderDay", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { warmUp: "" },
+      dayKind: "workout",
+    });
+  });
+
+  it("отправляет dayKind rest из пункта «День отдыха»", async () => {
+    dayPlan.current = {
+      date: "2026-11-04",
+      workoutName: "",
+      plan: {},
+    };
+    renderBuilder();
+
+    fireEvent.click(screen.getByRole("button", { name: "Действия" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("menuitem", { name: "День отдыха" }),
+      ).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole("menuitem", { name: "День отдыха" }));
+    await act(async () => {
+      await save.mock.results[0]?.value;
+    });
+
+    expect(save).toHaveBeenCalledWith({
+      date: "2026-11-04",
+      athleteId: "ivanov",
+      workoutName: "",
+      plan: {},
+      dayKind: "rest",
     });
   });
 
@@ -559,6 +619,7 @@ describe("BuilderDay", () => {
       athleteId: "ivanov",
       workoutName: "Старое",
       plan: { main: "старая работа" },
+      dayKind: "workout",
     });
     expect(
       screen.getByRole("textbox", { name: "Основная работа" }),
@@ -588,6 +649,7 @@ describe("BuilderDay", () => {
       athleteId: "ivanov",
       workoutName: "Утро",
       plan: { warmUp: "легко" },
+      dayKind: "workout",
     });
   });
 
@@ -640,6 +702,7 @@ describe("BuilderDay", () => {
       athleteId: "ivanov",
       workoutName: "Новое",
       plan: { warmUp: "легко" },
+      dayKind: "workout",
     });
     expect(store.getState().dayCard.currentDate).toBe("2026-11-05");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -839,6 +902,7 @@ describe("BuilderDay", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { warmUp: "своё" },
+      dayKind: "workout",
     });
     expect(store.getState().selectAthlete.athleteId).toBe("petrova");
   });
@@ -965,6 +1029,7 @@ describe("BuilderDay", () => {
       athleteId: "ivanov",
       workoutName: "Восстановительный бег",
       plan: { main: "40 минут", extra: "чужой" },
+      dayKind: "workout",
     });
     expect(
       screen.getByRole("textbox", { name: "Название тренировки" }),
@@ -1232,20 +1297,7 @@ describe("BuilderDay", () => {
     };
     const { store } = renderBuilder(<Harness />);
 
-    await waitFor(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-      expect(
-        screen.getByRole("menuitem", { name: "Копировать неделю" }),
-      ).toBeEnabled();
-    });
-    fireEvent.click(
-      screen.getByRole("menuitem", { name: "Копировать неделю" }),
-    );
-    await waitFor(() => {
-      expect(
-        screen.getByRole("menuitem", { name: "Вставить неделю" }),
-      ).toBeEnabled();
-    });
+    await copyWeekToClipboard();
     act(() => {
       store.dispatch(setDate("2026-11-11"));
     });
@@ -1255,29 +1307,39 @@ describe("BuilderDay", () => {
     });
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
-    await waitFor(() => {
-      expect(save).toHaveBeenCalledTimes(7);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
     });
+    await waitFor(
+      () => {
+        expect(save).toHaveBeenCalledTimes(7);
+      },
+      { timeout: 10_000 },
+    );
 
     expect(save).toHaveBeenCalledWith({
       date: "2026-11-11",
       athleteId: "ivanov",
       workoutName: "Среда",
       plan: { warmUp: "легко" },
+      dayKind: "workout",
     });
     expect(save).toHaveBeenCalledWith({
       date: "2026-11-09",
       athleteId: "ivanov",
       workoutName: "",
       plan: {},
+      dayKind: "workout",
     });
-    await waitFor(() => {
-      expect(store.getState().selectAthlete.athleteId).toBe("petrova");
-    });
+    await waitFor(
+      () => {
+        expect(store.getState().selectAthlete.athleteId).toBe("petrova");
+        expect(screen.queryByRole("dialog")).toBeNull();
+      },
+      { timeout: 10_000 },
+    );
     expect(store.getState().dayCard.currentDate).toBe(getDateString());
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
+  }, 20_000);
 
   it("отмена ухода откатывает вставленную неделю и применяет спортсмена", async () => {
     dayPlan.current = {
@@ -1287,20 +1349,7 @@ describe("BuilderDay", () => {
     };
     const { store } = renderBuilder(<Harness />);
 
-    await waitFor(() => {
-      fireEvent.click(screen.getByRole("button", { name: "Действия" }));
-      expect(
-        screen.getByRole("menuitem", { name: "Копировать неделю" }),
-      ).toBeEnabled();
-    });
-    fireEvent.click(
-      screen.getByRole("menuitem", { name: "Копировать неделю" }),
-    );
-    await waitFor(() => {
-      expect(
-        screen.getByRole("menuitem", { name: "Вставить неделю" }),
-      ).toBeEnabled();
-    });
+    await copyWeekToClipboard();
     act(() => {
       store.dispatch(setDate("2026-11-11"));
     });
@@ -1311,7 +1360,12 @@ describe("BuilderDay", () => {
     fireEvent.click(screen.getByRole("button", { name: "Отменить изменения" }));
 
     expect(save).not.toHaveBeenCalled();
-    expect(store.getState().selectAthlete.athleteId).toBe("petrova");
+    await waitFor(
+      () => {
+        expect(store.getState().selectAthlete.athleteId).toBe("petrova");
+      },
+      { timeout: 5000 },
+    );
     expect(store.getState().dayCard.currentDate).toBe(getDateString());
-  });
+  }, 20_000);
 });

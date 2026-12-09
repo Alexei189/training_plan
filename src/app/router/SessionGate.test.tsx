@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 
 import { selectAthleteReducer } from "@/features/select-athlete";
 import { dayCardReducer } from "@/features/select-day";
@@ -18,8 +18,18 @@ import { AppRouter } from "./index";
 class TestRequest {
   url: string;
 
-  constructor(input: string) {
-    this.url = input;
+  constructor(input: RequestInfo | URL, _init?: RequestInit) {
+    if (typeof input === "string") {
+      this.url = input;
+      return;
+    }
+
+    if (input instanceof URL) {
+      this.url = input.href;
+      return;
+    }
+
+    this.url = input.url;
   }
 }
 
@@ -30,6 +40,10 @@ function requestUrl(input: RequestInfo | URL): string {
 
   if (input instanceof URL) {
     return input.href;
+  }
+
+  if (input instanceof TestRequest) {
+    return input.url;
   }
 
   return input.url;
@@ -65,13 +79,15 @@ function renderAt(path: string) {
     <Provider store={store}>{children}</Provider>
   );
 
-  return render(
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <LocationPath />
       <AppRouter />
     </MemoryRouter>,
     { wrapper },
   );
+
+  return { ...view, store };
 }
 
 describe("SessionGate", () => {
@@ -115,18 +131,31 @@ describe("SessionGate", () => {
       }),
     );
 
-    renderAt("/");
+    const { store } = renderAt("/");
 
     expect(screen.getByTestId("path")).toHaveTextContent("/today");
     expect(
       screen.queryByRole("button", { name: "Войти" }),
     ).not.toBeInTheDocument();
 
-    finishSession(jsonResponse({ message: "Сессия истекла" }, 401));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("path")).toHaveTextContent("/login");
+    await act(async () => {
+      finishSession(jsonResponse({ message: "Сессия истекла" }, 401));
     });
+
+    await waitFor(
+      () => {
+        expect(store.getState().session.phase).toBe("anonymous");
+        expect(store.getState().session.profile).toBeNull();
+      },
+      { timeout: 5000 },
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("path")).toHaveTextContent("/login");
+      },
+      { timeout: 5000 },
+    );
     expect(screen.getByRole("button", { name: "Войти" })).toBeInTheDocument();
   });
 
@@ -204,7 +233,7 @@ describe("SessionGate", () => {
       }),
     );
 
-    renderAt("/");
+    const { store } = renderAt("/");
 
     expect(screen.getByTestId("path")).toHaveTextContent("/");
     expect(
@@ -212,13 +241,23 @@ describe("SessionGate", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/установ/i)).not.toBeInTheDocument();
 
-    finishSession(
-      jsonResponse({
-        role: "coach",
-        athleteId: null,
-        timeZone: "Europe/Moscow",
-        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-      }),
+    await act(async () => {
+      finishSession(
+        jsonResponse({
+          role: "coach",
+          athleteId: null,
+          timeZone: "Europe/Moscow",
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        }),
+      );
+    });
+
+    await waitFor(
+      () => {
+        expect(store.getState().session.phase).toBe("authenticated");
+        expect(store.getState().session.profile?.role).toBe("coach");
+      },
+      { timeout: 5000 },
     );
 
     await waitFor(

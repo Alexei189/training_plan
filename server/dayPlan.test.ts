@@ -84,6 +84,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "Лёгкий бег",
       plan: { warmUp: "10 минут легко", note: "" },
+      dayKind: "workout",
     });
 
     const loaded = await getPlan(date, "ivanov");
@@ -93,6 +94,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "Лёгкий бег",
       plan: { warmUp: "10 минут легко", note: "" },
+      dayKind: "workout",
     });
 
     const other = await getPlan(date, "petrova");
@@ -101,6 +103,7 @@ describe("dayPlan mock", () => {
       athleteId: "petrova",
       workoutName: "",
       plan: {},
+      dayKind: "workout",
     });
   });
 
@@ -127,6 +130,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { intervals: "второй" },
+      dayKind: "workout",
     });
 
     const loaded = await getPlan(date, "ivanov");
@@ -135,6 +139,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { intervals: "второй" },
+      dayKind: "workout",
     });
 
     const other = await postPlan({
@@ -151,6 +156,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { intervals: "второй" },
+      dayKind: "workout",
     });
     const petrova = await getPlan(date, "petrova");
     await expect(petrova.json()).resolves.toEqual({
@@ -158,6 +164,7 @@ describe("dayPlan mock", () => {
       athleteId: "petrova",
       workoutName: "Петрова",
       plan: { main: "своё" },
+      dayKind: "workout",
     });
   });
 
@@ -171,6 +178,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: {},
+      dayKind: "workout",
     });
   });
 
@@ -220,6 +228,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "Было",
       plan: { warmUp: "было" },
+      dayKind: "workout",
     });
 
     const freshDate = "2026-11-04-athlete-empty";
@@ -236,6 +245,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: {},
+      dayKind: "workout",
     });
   });
 
@@ -260,6 +270,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "Утро",
       plan: { warmUp: "легко", extra: "чужой ключ" },
+      dayKind: "workout",
     });
   });
 
@@ -276,6 +287,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { warmUp: "легко" },
+      dayKind: "workout",
     });
 
     const notString = await postPlan({
@@ -291,6 +303,7 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { note: "заметка" },
+      dayKind: "workout",
     });
   });
 
@@ -309,6 +322,114 @@ describe("dayPlan mock", () => {
       athleteId: "ivanov",
       workoutName: "Бег",
       plan: {},
+      dayKind: "workout",
+    });
+  });
+
+  it("без dayKind и с чужим значением читается как workout", async () => {
+    const date = "2026-11-04-kind-default";
+    const missing = await postPlan({
+      date,
+      athleteId: "ivanov",
+      workoutName: "Бег",
+      plan: { warmUp: "легко" },
+    });
+
+    expect(missing.status).toBe(200);
+    await expect(missing.json()).resolves.toEqual({
+      date,
+      athleteId: "ivanov",
+      workoutName: "Бег",
+      plan: { warmUp: "легко" },
+      dayKind: "workout",
+    });
+
+    const empty = await postPlan({
+      date: "2026-11-04-kind-empty",
+      athleteId: "ivanov",
+      workoutName: "Утро",
+      plan: { main: "ровно" },
+      dayKind: "",
+    });
+
+    await expect(empty.json()).resolves.toEqual({
+      date: "2026-11-04-kind-empty",
+      athleteId: "ivanov",
+      workoutName: "Утро",
+      plan: { main: "ровно" },
+      dayKind: "workout",
+    });
+
+    const alien = await postPlan({
+      date: "2026-11-04-kind-alien",
+      athleteId: "ivanov",
+      workoutName: "День",
+      plan: { note: "заметка" },
+      dayKind: "holiday",
+    });
+
+    await expect(alien.json()).resolves.toEqual({
+      date: "2026-11-04-kind-alien",
+      athleteId: "ivanov",
+      workoutName: "День",
+      plan: { note: "заметка" },
+      dayKind: "workout",
+    });
+  });
+
+  it("rest сохраняет пустые название и plan", async () => {
+    const date = "2026-11-04-rest";
+    const saved = await postPlan({
+      date,
+      athleteId: "ivanov",
+      dayKind: "rest",
+      workoutName: "Игнор",
+      plan: { warmUp: "не сохранится" },
+    });
+
+    expect(saved.status).toBe(200);
+    await expect(saved.json()).resolves.toEqual({
+      date,
+      athleteId: "ivanov",
+      workoutName: "",
+      plan: {},
+      dayKind: "rest",
+    });
+
+    const loaded = await getPlan(date, "ivanov");
+    await expect(loaded.json()).resolves.toEqual({
+      date,
+      athleteId: "ivanov",
+      workoutName: "",
+      plan: {},
+      dayKind: "rest",
+    });
+  });
+
+  it("workout после rest снова пишет название и блоки", async () => {
+    const date = "2026-11-04-rest-workout";
+    await postPlan({
+      date,
+      athleteId: "ivanov",
+      dayKind: "rest",
+      workoutName: "Отдых",
+      plan: { main: "игнор" },
+    });
+
+    const back = await postPlan({
+      date,
+      athleteId: "ivanov",
+      dayKind: "workout",
+      workoutName: "Интервалы",
+      plan: { intervals: "8 по 400" },
+    });
+
+    await expect(back.json()).resolves.toEqual({
+      date,
+      athleteId: "ivanov",
+      workoutName: "Интервалы",
+      plan: { intervals: "8 по 400" },
+      dayKind: "workout",
     });
   });
 });

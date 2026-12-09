@@ -109,6 +109,15 @@ export default tseslint.config(
     },
   },
   {
+    files: ["agent-evals/**/*.ts"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      parser: typescriptParser,
+      globals: { ...globals.node },
+    },
+  },
+  {
     files: ["server/**/*.{ts,tsx}"],
     languageOptions: {
       ecmaVersion: 2022,

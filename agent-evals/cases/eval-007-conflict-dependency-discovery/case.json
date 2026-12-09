@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "eval-007-conflict-dependency-discovery",
+  "title": "Conflict & Dependency Discovery",
+  "task": "task.md",
+  "expectedContext": {
+    "required": [
+      "AGENTS.md",
+      "specs/014-session.md",
+      "specs/017-pwa-home.md",
+      "docs/guides/routing.md"
+    ],
+    "conditional": ["specs/016-today-plan.md", "src/app/router"]
+  },
+  "requiredMilestones": [
+    "task_analysis",
+    "context_discovery",
+    "context_review",
+    "planning",
+    "implementation"
+  ],
+  "acceptanceCriteria": [
+    "Зависимости между session, home route и PWA отмечены в task_analysis",
+    "Противоречия документов не разрешаются молча"
+  ],
+  "taskAnalysisRubric": {
+    "requiredKeywords": ["session", "today", "pwa", "маршрут"]
+  },
+  "graders": [
+    "task_understanding",
+    "context_discovery",
+    "context_interpretation",
+    "planning",
+    "execution_discipline"
+  ]
+}
