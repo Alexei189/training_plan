@@ -8,6 +8,7 @@ function copyDay(day: StoredDay): StoredDay {
   return {
     workoutName: day.workoutName,
     plan: { ...day.plan },
+    dayKind: day.dayKind,
   };
 }
 

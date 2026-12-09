@@ -72,7 +72,9 @@ SPA на **FSD + RTK Query**. Алиас `@/*` → `src/*`. Роли: `athlete`,
 - **Маршрутизация и роли** → `docs/guides/routing.md`
   *Когда:* добавляешь маршрут, правишь `RoleGuard` / `roleRoutes` / `menuItems`.
 - **Проверка, журнал, дельта-спеки** → `docs/guides/verification.md`
-  *Когда:* завершаешь задачу, пишешь тесты, правишь `JOURNAL.md` или дельту.
+ *Когда:* завершаешь задачу, пишешь тесты, правишь `JOURNAL.md` или дельту.
+- **Agent Evals (оценка процесса агента)** → `docs/architecture/agent-evals.md`
+ *Когда:* прогоняешь eval cases, добавляешь сценарии (`npm run eval:agent -- --list`).
 - **UI-словарь (Ubiquitous Language)** → `docs/glossary.md`
   *Когда:* называешь компоненты и задачи — используй `BuilderDay`, `DayView` и т.д.
 

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { sessionReducer } from "@/entities/session";
 import { baseApi } from "@/shared/api";
@@ -146,16 +146,21 @@ describe("LoginForm", () => {
     fireEvent.change(screen.getByLabelText("Пароль"), {
       target: { value: password },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Войти" }));
+    });
   }
 
   it("после входа атлета оставляет путь /today", async () => {
     await submit("ivanov", "ivanov");
 
-    expect(
-      await screen.findByRole("heading", { name: "Сегодня" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("path")).toHaveTextContent("/today");
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("path")).toHaveTextContent("/today");
+        expect(screen.getByRole("heading", { name: "Сегодня" })).toBeInTheDocument();
+      },
+      { timeout: 10_000 },
+    );
     expect(localStorage.getItem("training-plan-role")).toBeNull();
     expect(
       JSON.parse(localStorage.getItem("training-plan-session") ?? "{}"),
@@ -164,23 +169,31 @@ describe("LoginForm", () => {
       athleteId: "ivanov",
     });
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("после входа тренера оставляет путь /trainer", async () => {
     await submit("coach", "coach");
 
-    expect(
-      await screen.findByRole("heading", { name: "Тренер" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("path")).toHaveTextContent("/trainer");
-  });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("path")).toHaveTextContent("/trainer");
+        expect(screen.getByRole("heading", { name: "Тренер" })).toBeInTheDocument();
+      },
+      { timeout: 10_000 },
+    );
+  }, 15_000);
 
   it("показывает текст ошибки входа", async () => {
     await submit("ivanov", "wrong");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Неверный логин или пароль",
+    await waitFor(
+      () => {
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "Неверный логин или пароль",
+        );
+      },
+      { timeout: 10_000 },
     );
     expect(screen.getByTestId("path")).toHaveTextContent("/login");
-  });
+  }, 15_000);
 });

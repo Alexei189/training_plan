@@ -26,6 +26,10 @@ pnpm-debug.log*
 !.vscode/extensions.json
 *.swp
 
+# agent eval artifacts (keep .gitkeep)
+agent-evals/runs/*
+!agent-evals/runs/.gitkeep
+
 # vite / pwa
 .vite/
 dev-dist/

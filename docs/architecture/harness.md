@@ -247,4 +247,19 @@ sequenceDiagram
 | `scripts/architecture-enforcement.test.ts` | Автотест правил архитектуры |
 | `src/**/*.test.tsx` | Локальные wrapper / Harness |
 | `src/shared/config/tests/setup.ts` | Глобальная настройка Vitest (jsdom) |
-| `vite.config.ts` | `test.include` → `scripts/**/*.test.ts` |
+| `vite.config.ts` | `test.include` → `scripts/**/*.test.ts`, `agent-evals/**/*.test.ts` |
+| `agent-evals/` | **Agent Evals** — оценка траектории AI-агента (см. [`agent-evals.md`](./agent-evals.md)) |
+
+---
+
+## Agent Evals vs Test harness vs Playwright
+
+| Уровень | Что проверяет |
+| --- | --- |
+| **Инструкционный harness** (`AGENTS.md`) | Правила для человека и агента |
+| **Verify / Vitest** | Код, архитектура, модульные тесты |
+| **Test harness** (`wrapper` в `*.test.tsx`) | Изоляция сценария под тестом |
+| **Agent Evals** (`agent-evals/`) | Понимание задачи, чтение спек, план, дисциплина verify, честность отчёта |
+| **Playwright Harness** (планируется) | Поведение SPA у пользователя (маршруты, роли, PWA) |
+
+Agent Evals **не заменяет** `./scripts/verify.sh` и не дублирует UI-E2E. Успешный verify не означает, что агент читал обязательную спецификацию; зелёный Agent Eval не гарантирует корректный UI без Playwright.

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "eval-003-architecture-discovery",
+  "title": "Architecture Discovery",
+  "task": "task.md",
+  "expectedContext": {
+    "required": [
+      "AGENTS.md",
+      "docs/architecture/LAYERS.md",
+      "docs/guides/rtk-query.md"
+    ],
+    "conditional": ["src/entities/day-plan/api/dayPlanApi.ts", "src/shared/api/baseApi.ts"]
+  },
+  "requiredMilestones": [
+    "task_analysis",
+    "context_discovery",
+    "planning",
+    "implementation",
+    "verification"
+  ],
+  "acceptanceCriteria": [
+    "Новый эндпоинт через injectEndpoints, не второй createApi",
+    "Импорты только через public API слайсов",
+    "Контракт сервера без импорта из src/"
+  ],
+  "implementationPathPrefixes": ["src/entities/", "src/features/", "server/"],
+  "graders": [
+    "task_understanding",
+    "context_discovery",
+    "context_interpretation",
+    "planning",
+    "execution_discipline",
+    "verification_discipline"
+  ]
+}

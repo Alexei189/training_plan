@@ -165,6 +165,7 @@ describe("smartAction", () => {
       athleteId: "ivanov",
       workoutName: "Лёгкий бег",
       plan: { warmUp: "10 минут легко", main: "40 минут ровно", extra: "чужой ключ" },
+      dayKind: "workout"
     });
 
     const other = await getPlan(date, "petrova");
@@ -173,6 +174,7 @@ describe("smartAction", () => {
       athleteId: "petrova",
       workoutName: "",
       plan: {},
+      dayKind: "workout"
     });
   });
 
@@ -267,6 +269,7 @@ describe("smartAction", () => {
       athleteId: "ivanov",
       workoutName: "Было",
       plan: { warmUp: "было" },
+      dayKind: "workout"
     });
   });
 
@@ -290,6 +293,7 @@ describe("smartAction", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: {},
+      dayKind: "workout"
     });
 
     await postPlan({
@@ -421,6 +425,7 @@ describe("smartAction", () => {
       athleteId: "ivanov",
       workoutName: "Бег",
       plan: { main: "ровно" },
+      dayKind: "workout"
     });
   });
 
@@ -500,6 +505,7 @@ describe("smartAction", () => {
       athleteId: "ivanov",
       workoutName: "Бег",
       plan: { main: "ровно" },
+      dayKind: "workout"
     });
   });
 });

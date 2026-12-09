@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 
-import type { DayStore, Plan, StoredDay } from "./dayStore";
+import type { DayKind, DayStore, Plan, StoredDay } from "./dayStore";
 
 const migrationsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
 
@@ -91,6 +91,10 @@ function readStoredPlan(value: unknown): Plan {
   return plan;
 }
 
+function readStoredDayKind(value: unknown): DayKind {
+  return value === "rest" ? "rest" : "workout";
+}
+
 export async function migrate(pool: PgPool): Promise<void> {
   const client = await pool.connect();
 
@@ -129,7 +133,7 @@ export function createPgStore(pool: PgPool): DayStore {
   return {
     async get(athleteId, date) {
       const result = await pool.query(
-        "SELECT workout_name, plan FROM day_plan WHERE athlete_id = $1 AND date = $2",
+        "SELECT workout_name, plan, day_kind FROM day_plan WHERE athlete_id = $1 AND date = $2",
         [athleteId, date],
       );
       const row = result.rows[0];
@@ -141,16 +145,20 @@ export function createPgStore(pool: PgPool): DayStore {
       return {
         workoutName: typeof row.workout_name === "string" ? row.workout_name : "",
         plan: readStoredPlan(row.plan),
+        dayKind: readStoredDayKind(row.day_kind),
       };
     },
 
     async set(athleteId, date, day: StoredDay) {
       await pool.query(
-        `INSERT INTO day_plan (athlete_id, date, workout_name, plan)
-         VALUES ($1, $2, $3, $4::jsonb)
+        `INSERT INTO day_plan (athlete_id, date, workout_name, plan, day_kind)
+         VALUES ($1, $2, $3, $4::jsonb, $5)
          ON CONFLICT (athlete_id, date)
-         DO UPDATE SET workout_name = EXCLUDED.workout_name, plan = EXCLUDED.plan`,
-        [athleteId, date, day.workoutName, JSON.stringify(day.plan)],
+         DO UPDATE SET
+           workout_name = EXCLUDED.workout_name,
+           plan = EXCLUDED.plan,
+           day_kind = EXCLUDED.day_kind`,
+        [athleteId, date, day.workoutName, JSON.stringify(day.plan), day.dayKind],
       );
     },
   };

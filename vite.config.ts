@@ -107,7 +107,9 @@ export default defineConfig({
     css: false,
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
+      "server/**/*.test.ts",
       "scripts/**/*.test.ts",
+      "agent-evals/**/*.test.ts",
     ],
   },
 });

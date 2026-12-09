@@ -408,6 +408,7 @@ function BuilderDay() {
         athleteId: athlete,
         workoutName: day.workoutName,
         plan,
+        dayKind: "workout",
       });
 
       if (!saved) {
@@ -513,6 +514,7 @@ function BuilderDay() {
       athleteId: requestAthleteId,
       workoutName: parsed.workoutName,
       plan: parsed.plan,
+      dayKind: "workout",
     });
 
     setDrafts((prev) => ({ ...prev, [savedKey]: next }));
@@ -522,6 +524,7 @@ function BuilderDay() {
       athleteId: requestAthleteId,
       workoutName: parsed.workoutName,
       plan: parsed.plan,
+      dayKind: "workout",
     });
 
     if (!mountedRef.current) {
@@ -540,6 +543,30 @@ function BuilderDay() {
     smartLockRef.current = false;
     setSmartLock(false);
     setPendingLabel(null);
+  };
+
+  const saveRestDay = async () => {
+    if (busy) {
+      return;
+    }
+
+    const saved = await save({
+      date: currentDate,
+      athleteId,
+      workoutName: "",
+      plan: {},
+      dayKind: "rest",
+    });
+
+    if (!saved) {
+      return;
+    }
+
+    const empty = emptyDraft();
+    setDrafts((prev) => ({ ...prev, [key]: empty }));
+    setBaselines((prev) => ({ ...prev, [key]: cloneDraft(empty) }));
+    setEditingByPair((prev) => ({ ...prev, [key]: false }));
+    setMenuOpen(false);
   };
 
   const runAction = (action: DayAction) => {
@@ -727,6 +754,19 @@ function BuilderDay() {
                         </button>
                       </li>
                     ))}
+                    <li role="none">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={styles.menuItem}
+                        disabled={!draftReady || busy}
+                        onClick={() => {
+                          void saveRestDay();
+                        }}
+                      >
+                        {isLoading ? "Сохранение…" : "День отдыха"}
+                      </button>
+                    </li>
                   </ul>
                 </>
               )}

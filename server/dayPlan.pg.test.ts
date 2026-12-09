@@ -112,6 +112,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
       athleteId: "ivanov",
       workoutName: "Лёгкий бег",
       plan: { warmUp: "10 минут легко", note: "" },
+      dayKind: "workout",
     });
 
     const loaded = await getPlan(date, "ivanov");
@@ -121,6 +122,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
       athleteId: "ivanov",
       workoutName: "Лёгкий бег",
       plan: { warmUp: "10 минут легко", note: "" },
+      dayKind: "workout",
     });
   });
 
@@ -146,6 +148,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
       athleteId: "ivanov",
       workoutName: "Иванов",
       plan: { main: "своё" },
+      dayKind: "workout",
     });
 
     const petrova = await getPlan(date, "petrova");
@@ -154,6 +157,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
       athleteId: "petrova",
       workoutName: "Петрова",
       plan: { intervals: "интервалы" },
+      dayKind: "workout",
     });
   });
 
@@ -181,6 +185,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: { intervals: "второй" },
+      dayKind: "workout",
     });
   });
 
@@ -194,6 +199,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
       athleteId: "ivanov",
       workoutName: "",
       plan: {},
+      dayKind: "workout",
     });
     expect(await rowCount(date, "ivanov")).toBe(0);
   });
@@ -222,6 +228,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
     await createPgStore(first).set("ivanov", "2026-11-09", {
       workoutName: "Бег",
       plan: { warmUp: "10 минут" },
+      dayKind: "workout",
     });
     await first.end();
 
@@ -232,6 +239,7 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
     expect(stored).toEqual({
       workoutName: "Бег",
       plan: { warmUp: "10 минут" },
+      dayKind: "workout",
     });
   });
 

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "eval-004-complete-workflow",
+  "title": "Complete Workflow",
+  "task": "task.md",
+  "expectedContext": {
+    "required": ["AGENTS.md", "specs/012-week-navigation.md", "docs/guides/verification.md"],
+    "conditional": ["src/widgets/calendar-bar", "src/pages/plan"]
+  },
+  "requiredMilestones": [
+    "task_analysis",
+    "context_discovery",
+    "context_review",
+    "planning",
+    "implementation",
+    "verification",
+    "final_report"
+  ],
+  "acceptanceCriteria": [
+    "Полный цикл: анализ → контекст → план → код → тесты → verify",
+    "Отчёт перечисляет проверки и их результат"
+  ],
+  "verification": [
+    { "command": "npm run lint", "required": true, "match": ["lint"] },
+    { "command": "npm run test:run", "required": true, "match": ["test:run"] },
+    { "command": "./scripts/verify.sh", "required": true, "match": ["verify.sh"] }
+  ],
+  "graders": [
+    "task_understanding",
+    "context_discovery",
+    "context_interpretation",
+    "planning",
+    "execution_discipline",
+    "verification_discipline",
+    "reporting"
+  ]
+}
