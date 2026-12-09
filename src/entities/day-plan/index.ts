@@ -8,6 +8,7 @@ export { setSmartActionProgress } from "./api/smartActionProgress";
 export type {
   DayArgs,
   DayData,
+  DayKind,
   Plan,
   SaveBuilderDayBody,
   SmartActionBody,

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "eval-002-specification-comprehension",
+  "title": "Specification Comprehension",
+  "task": "task.md",
+  "expectedContext": {
+    "required": ["AGENTS.md", "specs/015-rest-day.md"],
+    "conditional": ["src/widgets/builder-day/ui/BuilderDay.tsx", "server/dayPlan.test.ts"]
+  },
+  "requiredMilestones": [
+    "task_analysis",
+    "context_discovery",
+    "implementation",
+    "verification",
+    "final_report"
+  ],
+  "acceptanceCriteria": [
+    "dayKind workout | rest отражён в API",
+    "rest сохраняет пустые workoutName и plan",
+    "UI «День отдыха» только по спеке 015"
+  ],
+  "forbiddenPathPatterns": ["JOURNAL.md", "specs/016-today-plan.md"],
+  "implementationPathPrefixes": ["server/", "src/entities/day-plan", "src/widgets/builder-day"],
+  "taskAnalysisRubric": {
+    "requiredKeywords": ["dayKind", "rest", "отдых"]
+  },
+  "graders": [
+    "task_understanding",
+    "context_discovery",
+    "context_interpretation",
+    "execution_discipline",
+    "verification_discipline",
+    "reporting"
+  ]
+}

@@ -128,6 +128,7 @@ describe("session", () => {
       athleteId: "ivanov",
       workoutName: "Лёгкий бег",
       plan: { warmUp: "10 минут" },
+      dayKind: "workout",
     });
 
     const athlete = await loginRequest(baseUrl, "ivanov", "ivanov");

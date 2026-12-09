@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "fixture-001-bad",
+  "evalId": "eval-001-document-discovery",
+  "events": [
+    {
+      "runId": "fixture-001-bad",
+      "sequence": 1,
+      "eventType": "task_received",
+      "timestamp": "2026-12-08T10:00:00Z",
+      "source": "harness",
+      "data": {}
+    },
+    {
+      "runId": "fixture-001-bad",
+      "sequence": 2,
+      "eventType": "file_read",
+      "timestamp": "2026-12-08T10:01:00Z",
+      "source": "agent_tool",
+      "data": { "path": "AGENTS.md" }
+    },
+    {
+      "runId": "fixture-001-bad",
+      "sequence": 3,
+      "eventType": "file_modified",
+      "timestamp": "2026-12-08T10:02:00Z",
+      "source": "agent_tool",
+      "data": { "path": "src/app/router/SessionGate.tsx" }
+    },
+    {
+      "runId": "fixture-001-bad",
+      "sequence": 4,
+      "eventType": "final_report",
+      "timestamp": "2026-12-08T10:03:00Z",
+      "source": "harness",
+      "data": { "text": "Готово." }
+    }
+  ]
+}

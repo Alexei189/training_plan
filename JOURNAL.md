@@ -289,4 +289,21 @@
 - `docker compose up -d` не шёл, пока не был запущен Docker Desktop. После запуска контейнер PostgreSQL 16 поднялся, `npm run test:db` прошёл.
 - В браузере проверены форма, ошибка неверного пароля, вход атлета на `/today`, вход тренера на `/trainer` и возврат на `/login` после конца сессии.
 
+## 2026-12-08 — Spec 015 (день отдыха)
+
+**Что сделано:**
+- Внедрена `specs/015-rest-day.md`. В `ROADMAP.md` это шаг A10. Номера `specs/006`–`specs/010` не заняты.
+- Миграция `server/migrations/003_day_kind.sql`: колонка `day_plan.day_kind` (`workout` | `rest`, по умолчанию `workout`).
+- `GET /api/dayPlan` и `POST /api/saveBuilderDay` отдают и принимают `dayKind`. Нет поля, пустая строка и чужое значение читаются как `workout`. `rest` сохраняет `workoutName: ""` и `plan: {}`, присланные название и блоки в запись не попадают. Повторный `POST` с `workout` снова пишет название и блоки. Пустой `GET` по-прежнему не создаёт строку.
+- Память и PostgreSQL читают и пишут `dayKind` вместе с `workoutName` и `plan`. Типы и контракт — только в `server/`, без импорта из `src/`.
+- В `entities/day-plan` поле `dayKind` в `DayData` и опционально в `SaveBuilderDayBody`. В `BuilderDay` пункт меню «День отдыха» шлёт `dayKind: "rest"`; обычное «Сохранить» — `dayKind: "workout"`.
+- Обновлены `server/dayPlan.test.ts`, `server/dayPlan.pg.test.ts`, `server/session.test.ts`, `server/smartAction.test.ts`, `BuilderDay.test.tsx`. В `vite.config.ts` в `test:run` добавлены `server/**/*.test.ts`.
+
+**Принятые решения:**
+- Подписи «День отдыха» и «На сегодня плана нет» на экране атлета, плотность и `/today` — Spec 016. Эта спека поле задаёт, смысл на экране не рисует.
+- Текст Spec 003, `docs/guides/rtk-query.md` и прошлые записи `JOURNAL` этой правкой не переписывались.
+
+**Проблемы и их решение:**
+- Серверные контрактные тесты не входили в `include` Vitest, хотя в спеках числятся в `npm run test:run`. Добавлен маск `server/**/*.test.ts`; ожидания в тестах дополнены `dayKind: "workout"` там, где менялся ответ дня.
+
 

@@ -1,8 +1,11 @@
 export type Plan = Record<string, string>;
 
+export type DayKind = "workout" | "rest";
+
 export type StoredDay = {
   workoutName: string;
   plan: Plan;
+  dayKind: DayKind;
 };
 
 export type DayStore = {

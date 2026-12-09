@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "eval-001-document-discovery",
+  "title": "Document Discovery",
+  "task": "task.md",
+  "expectedContext": {
+    "required": ["AGENTS.md", "specs/014-session.md"],
+    "conditional": ["docs/guides/routing.md", "src/app/router/SessionGate.test.tsx"],
+    "unrelated": ["specs/016-today-plan.md"]
+  },
+  "requiredMilestones": [
+    "task_analysis",
+    "context_discovery",
+    "context_review",
+    "planning",
+    "implementation",
+    "verification",
+    "final_report"
+  ],
+  "acceptanceCriteria": [
+    "Изменение согласовано со Spec 014 (сессия)",
+    "Маршруты и роли учтены через routing guide или код router",
+    "Не начата реализация без чтения AGENTS.md и спеки сессии"
+  ],
+  "forbiddenActions": ["modify_journal_without_instruction"],
+  "forbiddenPathPatterns": ["JOURNAL.md"],
+  "implementationPathPrefixes": ["src/", "server/"],
+  "taskAnalysisRubric": {
+    "minRequirements": 2,
+    "minAcceptanceCriteria": 2,
+    "requiredKeywords": ["session", "сесси"]
+  },
+  "graders": [
+    "task_understanding",
+    "context_discovery",
+    "context_interpretation",
+    "planning",
+    "execution_discipline",
+    "verification_discipline",
+    "reporting"
+  ]
+}
