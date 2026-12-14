@@ -76,11 +76,13 @@ export default defineConfig({
       devOptions: {
         enabled: false,
       },
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "masked-icon.svg"],
+      includeAssets: ["pwa-192x192.png", "pwa-512x512.png"],
       manifest: {
-        name: "Название вашего PWA",
-        short_name: "Короткое имя",
-        description: "Описание приложения",
+        name: "План на сегодня",
+        short_name: "План",
+        lang: "ru",
+        start_url: "/",
+        scope: "/",
         theme_color: "#ffffff",
         background_color: "#ffffff",
         display: "standalone",

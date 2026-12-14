@@ -18,7 +18,7 @@ import { AppRouter } from "./index";
 class TestRequest {
   url: string;
 
-  constructor(input: RequestInfo | URL, _init?: RequestInit) {
+  constructor(input: RequestInfo | URL) {
     if (typeof input === "string") {
       this.url = input;
       return;

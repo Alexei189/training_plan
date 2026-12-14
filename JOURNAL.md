@@ -306,4 +306,40 @@
 **Проблемы и их решение:**
 - Серверные контрактные тесты не входили в `include` Vitest, хотя в спеках числятся в `npm run test:run`. Добавлен маск `server/**/*.test.ts`; ожидания в тестах дополнены `dayKind: "workout"` там, где менялся ответ дня.
 
+## 2026-12-11 — Spec 016 (план на сегодня)
+
+**Что сделано:**
+- Внедрена `specs/016-today-plan.md`. В `ROADMAP.md` это часть фазы 1 (узкий экран атлета); номера `specs/006`–`specs/010` не заняты.
+- `todayInTimeZone(timeZone, now)` в `shared/lib/date` — дата `YYYY-MM-DD` через `Intl` в поясе учётки, не локали браузера. Тесты на Kiritimati и America/New_York.
+- Маршрут `/today` вынесен из `AppLayout`: на экране нет `TitleBar`, `CalendarBar` и селекта атлета. `TodayPage` показывает `DayView` с плотностью `today` на `athleteId` и «сегодня» из сессии; под планом ссылка «Другие дни» → `/plan`, `LogoutButton`, строка про истечение сессии за 24 часа до `expiresAt`.
+- `DayView` принимает `date`, `athleteId`, `density` (`today` | `history`). Запрос — `useGetDayPlanQuery` сущности `day-plan`. Пустые блоки не рисуются. Плотность `today` — шрифт от `1.5rem`. `dayKind: "rest"` → «День отдыха»; пустой `workout` на `today` → «На сегодня плана нет».
+- `PlanPage`: календарь и `DayView` (`history`), `athleteId` из профиля сессии, ссылка «Сегодня» → `/today`.
+- Критический путь: `src/pages/today/ui/TodayPage.test.tsx`. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Календарный стор и `select-athlete` на `/today` не читаются; дата экрана только из `timeZone` сессии.
+- Заголовок `X-Day-Plan-Cache` и service worker — Spec 018; эта спека их не ставит.
+- Текст Spec 003 и `docs/guides/rtk-query.md` этой записью не переписывались. В `ROADMAP.md` добавлен шаг A11.
+
+**Проблемы и их решение:**
+- В тестах `TodayPage` нельзя импортировать `AppRouter` из слоя `app` (FSD). Критический путь собирается через `TodayPage` и `LoginForm` с тем же стором сессии.
+- `vi.useFakeTimers()` без ограничения ломал `waitFor`; для фиксации даты достаточно `toFake: ["Date"]`.
+
+## 2026-12-11 — Spec 017 (иконка на домашнем экране)
+
+**Что сделано:**
+- Внедрена `specs/017-pwa-home.md`. Оболочка installable PWA; офлайн-кэш ответа дня — Spec 018.
+- `vite.config.ts`: манифест «План на сегодня» / «План», `standalone`, `start_url` и `scope` `/`, `lang: ru`, `theme_color` и `background_color` `#ffffff`, иконки `pwa-192x192.png` и `pwa-512x512.png`; `includeAssets` только эти файлы из `public/`. `registerType: "autoUpdate"`, в `dev` кэширующий worker выключен (`devOptions.enabled: false`, плагин `resetDevServiceWorker`).
+- `index.html`: заголовок «План на сегодня», `theme-color`, `apple-mobile-web-app-capable`; скрипт снятия service worker на `localhost` удалён.
+- `src/main.tsx`: `registerSW({ immediate: true })` без `confirm` про новую версию; dev-блок `unregister` убран.
+- `./scripts/verify.sh` зелёный; `dist/manifest.webmanifest` отдаёт поля критерия 1.
+
+**Принятые решения:**
+- Событие `athlete_pwa_install`, `beforeinstallprompt` и баннер установки не добавлялись — вне объёма спеки.
+- Правила кэша `day-plan` и заголовок `X-Day-Plan-Cache` — Spec 018; эта спека их не трогает.
+- Текст Spec 003 и `docs/guides/rtk-query.md` этой спекой не правились. В `ROADMAP.md` добавлен шаг A12.
+
+**Проблемы и их решение:**
+- В `getDateString.ts` остался сломанный импорт артефакта eval (`__eval005_broken_import__`) и ломал lint. Импорт убран; скрипт `eval-prepare-005.sh` при прогоне eval может вернуть его.
+
 

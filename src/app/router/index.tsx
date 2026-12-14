@@ -17,16 +17,16 @@ export function AppRouter() {
     <Routes>
       <Route element={<SessionGate />}>
         <Route path={appRoutes.login} element={<LoginPage />} />
+        <Route
+          path="today"
+          element={
+            <RoleGuard>
+              <TodayPage />
+            </RoleGuard>
+          }
+        />
         <Route path="/" element={<AppLayout />}>
           <Route index element={<RoleHomeRedirect />} />
-          <Route
-            path="today"
-            element={
-              <RoleGuard>
-                <TodayPage />
-              </RoleGuard>
-            }
-          />
           <Route
             path="plan"
             element={

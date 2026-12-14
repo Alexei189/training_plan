@@ -172,9 +172,7 @@ async function copyWeekToClipboard() {
     },
     { timeout: 5000 },
   );
-  fireEvent.click(
-    screen.getByRole("menuitem", { name: "Копировать неделю" }),
-  );
+  fireEvent.click(screen.getByRole("menuitem", { name: "Копировать неделю" }));
   await waitFor(
     () => {
       expect(

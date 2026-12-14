@@ -2,6 +2,11 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  gap: 8px;
+}
+.todayLink {
+  align-self: flex-start;
+  padding: 0 8px;
 }
 .body {
   display: flex;
