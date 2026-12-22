@@ -11,6 +11,7 @@ export {
   selectSessionProfile,
 } from "./model/selectors";
 export {
+  clearSession,
   createSessionState,
   sessionReducer,
   setSessionProfile,

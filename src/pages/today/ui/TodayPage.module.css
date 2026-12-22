@@ -1,0 +1,17 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  padding: 8px;
+}
+.expiry {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.link {
+  align-self: flex-start;
+}
+.logout {
+  margin-top: auto;
+}

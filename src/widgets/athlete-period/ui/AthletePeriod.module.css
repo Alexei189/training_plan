@@ -1,0 +1,239 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 5px;
+  min-width: 0;
+}
+
+.empty {
+  margin: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #000;
+  border-radius: 4px;
+}
+
+.date {
+  font-weight: 600;
+}
+
+.title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rest,
+.block,
+.fact,
+.missingPlan,
+.freshness {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.blockLabel {
+  display: block;
+  font-weight: 600;
+}
+
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activityCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px dashed #666;
+  border-radius: 4px;
+}
+
+.activityId {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #444;
+  overflow-wrap: anywhere;
+}
+
+.metricList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.metricRow {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.metricLabel,
+.metricValue {
+  margin: 0;
+}
+
+.metricLabel {
+  font-weight: 600;
+}
+
+.commentThread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.commentList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commentItem {
+  margin: 0;
+}
+
+.commentMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.commentAuthor {
+  font-weight: 600;
+}
+
+.commentTime {
+  color: #444;
+}
+
+.commentBody {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.commentForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.commentFieldLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.commentInput {
+  width: 100%;
+  min-height: 2.5rem;
+  resize: vertical;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #000;
+  border-radius: 4px;
+}
+
+.summaryStatus {
+  margin: 0;
+}
+
+.summaryWindows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summaryWindow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summaryWindowTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.summaryStats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.summaryStatRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.summaryStatRow dt,
+.summaryStatRow dd {
+  margin: 0;
+}
+
+.summaryStatRow dt {
+  font-weight: 600;
+}
+
+.summaryMismatchList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summaryMismatchItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.summaryMismatchTitle {
+  font-weight: 600;
+}
+
+.summaryMismatchDates {
+  overflow-wrap: anywhere;
+}

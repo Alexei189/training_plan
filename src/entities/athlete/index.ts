@@ -1,2 +1,2 @@
-export type { Athlete } from "./model/mockAthletes";
-export { mockAthletes } from "./model/mockAthletes";
+export { athleteApi, useGetRosterQuery } from "./api/athleteApi";
+export type { Roster, RosterAthlete } from "./model/types";

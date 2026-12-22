@@ -1,7 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-import { mockAthletes } from "@/entities/athlete";
-
 export interface SelectAthleteState {
   athleteId: string;
   pendingAthleteId: string | null;
@@ -9,7 +7,7 @@ export interface SelectAthleteState {
 }
 
 const initialState: SelectAthleteState = {
-  athleteId: mockAthletes[0].id,
+  athleteId: "",
   pendingAthleteId: null,
   leaveGuard: false,
 };

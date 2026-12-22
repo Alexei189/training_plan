@@ -1,10 +1,16 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 
 import { baseApi } from "@/shared/api";
+import {
+  dayPlanCacheHeaderName,
+  dayPlanCacheHeaderValue,
+} from "@/shared/config/pwaCache";
 
 import {
   DayArgs,
   DayData,
+  DayPlans,
+  DayPlansArgs,
   SaveBuilderDayBody,
   SmartActionBody,
 } from "../model/types";
@@ -20,9 +26,19 @@ function aborted(): SmartActionResult {
 export const dayPlanApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getDayPlan: builder.query<DayData, DayArgs>({
-      query: ({ date, athleteId }) => ({
+      query: ({ date, athleteId, cacheToday }) => ({
         url: "/dayPlan",
         params: { date, athleteId },
+        headers: cacheToday
+          ? { [dayPlanCacheHeaderName]: dayPlanCacheHeaderValue }
+          : undefined,
+      }),
+      providesTags: ["DayPlan"],
+    }),
+    getDayPlans: builder.query<DayPlans, DayPlansArgs>({
+      query: ({ athleteId, from, to }) => ({
+        url: "/dayPlans",
+        params: { athleteId, from, to },
       }),
       providesTags: ["DayPlan"],
     }),
@@ -200,6 +216,7 @@ async function readEventStream(
 
 export const {
   useGetDayPlanQuery,
+  useGetDayPlansQuery,
   useSaveBuilderDayMutation,
   useSmartActionMutation,
 } = dayPlanApi;

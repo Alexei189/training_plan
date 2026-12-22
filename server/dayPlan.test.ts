@@ -4,12 +4,23 @@ import { createMemoryAuth } from "./accounts";
 import { createApp } from "./app";
 import { loginRequest } from "./loginRequest";
 import { createMemoryStore } from "./memoryStore";
+import { createMemoryActivityStore } from "./activityStore";
+import { createMemoryActivityCommentStore } from "./activityCommentStore";
+import { createMemoryGarminConnection } from "./garminConnectionStore";
+import { createMemoryRoster } from "./rosterStore";
+import { createMemoryWellnessStore } from "./wellnessStore";
 
 const auth = createMemoryAuth();
+const activities = createMemoryActivityStore();
 const app = createApp({
   days: createMemoryStore(),
   accounts: auth.accounts,
   sessions: auth.sessions,
+  roster: createMemoryRoster(),
+  garmin: createMemoryGarminConnection(),
+  activities,
+  activityComments: createMemoryActivityCommentStore(activities),
+  wellness: createMemoryWellnessStore(),
 });
 let coachCookie = "";
 
@@ -444,9 +455,17 @@ describe("dayPlan database errors", () => {
       async set() {
         throw new Error("ECONNREFUSED");
       },
+      async list() {
+        throw new Error("password=secret");
+      },
     },
     accounts: failingAuth.accounts,
     sessions: failingAuth.sessions,
+    roster: createMemoryRoster(),
+    garmin: createMemoryGarminConnection(),
+    activities: createMemoryActivityStore(),
+    activityComments: createMemoryActivityCommentStore(createMemoryActivityStore()),
+    wellness: createMemoryWellnessStore(),
   });
 
   let failingServer: Server;

@@ -11,11 +11,18 @@ export function useReturnToCurrentWeek() {
   const previousAthleteId = useRef(athleteId);
 
   useEffect(() => {
-    if (previousAthleteId.current === athleteId) {
+    const previous = previousAthleteId.current;
+
+    if (previous === athleteId) {
       return;
     }
 
     previousAthleteId.current = athleteId;
+
+    if (previous.length === 0 || athleteId.length === 0) {
+      return;
+    }
+
     dispatch(setDate(getDateString()));
   }, [athleteId, dispatch]);
 }

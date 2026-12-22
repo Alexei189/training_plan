@@ -26,3 +26,12 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.todayLarge .title,
+.todayLarge .status,
+.todayLarge .body {
+  font-size: 1.5rem;
+}

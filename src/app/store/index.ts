@@ -9,7 +9,13 @@ import {
 } from "@/entities/session";
 import { baseApi } from "@/shared/api";
 
+import "@/entities/athlete";
 import "@/entities/day-plan";
+import "@/entities/activity";
+import "@/entities/activity-comment";
+import "@/entities/garmin-connection";
+import "@/entities/athlete-summary";
+import "@/entities/wellness";
 
 export const store = configureStore({
   reducer: {

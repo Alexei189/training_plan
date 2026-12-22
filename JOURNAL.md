@@ -306,4 +306,304 @@
 **Проблемы и их решение:**
 - Серверные контрактные тесты не входили в `include` Vitest, хотя в спеках числятся в `npm run test:run`. Добавлен маск `server/**/*.test.ts`; ожидания в тестах дополнены `dayKind: "workout"` там, где менялся ответ дня.
 
+## 2026-12-11 — Spec 016 (план на сегодня)
+
+**Что сделано:**
+- Внедрена `specs/016-today-plan.md`. В `ROADMAP.md` это часть фазы 1 (узкий экран атлета); номера `specs/006`–`specs/010` не заняты.
+- `todayInTimeZone(timeZone, now)` в `shared/lib/date` — дата `YYYY-MM-DD` через `Intl` в поясе учётки, не локали браузера. Тесты на Kiritimati и America/New_York.
+- Маршрут `/today` вынесен из `AppLayout`: на экране нет `TitleBar`, `CalendarBar` и селекта атлета. `TodayPage` показывает `DayView` с плотностью `today` на `athleteId` и «сегодня» из сессии; под планом ссылка «Другие дни» → `/plan`, `LogoutButton`, строка про истечение сессии за 24 часа до `expiresAt`.
+- `DayView` принимает `date`, `athleteId`, `density` (`today` | `history`). Запрос — `useGetDayPlanQuery` сущности `day-plan`. Пустые блоки не рисуются. Плотность `today` — шрифт от `1.5rem`. `dayKind: "rest"` → «День отдыха»; пустой `workout` на `today` → «На сегодня плана нет».
+- `PlanPage`: календарь и `DayView` (`history`), `athleteId` из профиля сессии, ссылка «Сегодня» → `/today`.
+- Критический путь: `src/pages/today/ui/TodayPage.test.tsx`. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Календарный стор и `select-athlete` на `/today` не читаются; дата экрана только из `timeZone` сессии.
+- Заголовок `X-Day-Plan-Cache` и service worker — Spec 018; эта спека их не ставит.
+- Текст Spec 003 и `docs/guides/rtk-query.md` этой записью не переписывались. В `ROADMAP.md` добавлен шаг A11.
+
+**Проблемы и их решение:**
+- В тестах `TodayPage` нельзя импортировать `AppRouter` из слоя `app` (FSD). Критический путь собирается через `TodayPage` и `LoginForm` с тем же стором сессии.
+- `vi.useFakeTimers()` без ограничения ломал `waitFor`; для фиксации даты достаточно `toFake: ["Date"]`.
+
+## 2026-12-11 — Spec 017 (иконка на домашнем экране)
+
+**Что сделано:**
+- Внедрена `specs/017-pwa-home.md`. Оболочка installable PWA; офлайн-кэш ответа дня — Spec 018.
+- `vite.config.ts`: манифест «План на сегодня» / «План», `standalone`, `start_url` и `scope` `/`, `lang: ru`, `theme_color` и `background_color` `#ffffff`, иконки `pwa-192x192.png` и `pwa-512x512.png`; `includeAssets` только эти файлы из `public/`. `registerType: "autoUpdate"`, в `dev` кэширующий worker выключен (`devOptions.enabled: false`, плагин `resetDevServiceWorker`).
+- `index.html`: заголовок «План на сегодня», `theme-color`, `apple-mobile-web-app-capable`; скрипт снятия service worker на `localhost` удалён.
+- `src/main.tsx`: `registerSW({ immediate: true })` без `confirm` про новую версию; dev-блок `unregister` убран.
+- `./scripts/verify.sh` зелёный; `dist/manifest.webmanifest` отдаёт поля критерия 1.
+
+**Принятые решения:**
+- Событие `athlete_pwa_install`, `beforeinstallprompt` и баннер установки не добавлялись — вне объёма спеки.
+- Правила кэша `day-plan` и заголовок `X-Day-Plan-Cache` — Spec 018; эта спека их не трогает.
+- Текст Spec 003 и `docs/guides/rtk-query.md` этой спекой не правились. В `ROADMAP.md` добавлен шаг A12.
+
+**Проблемы и их решение:**
+- В `getDateString.ts` остался сломанный импорт артефакта eval (`__eval005_broken_import__`) и ломал lint. Импорт убран; скрипт `eval-prepare-005.sh` при прогоне eval может вернуть его.
+
+## 2026-12-14 — Spec 018 (план на сегодня без сети)
+
+**Что сделано:**
+- Внедрена `specs/018-today-cache.md`. В `ROADMAP.md` это шаг A13. Номера `specs/006`–`specs/010` не заняты.
+- `src/shared/config/pwaCache.ts`: кэш `day-plan`, одна запись, срок 14 суток, заголовок `X-Day-Plan-Cache: today`, правило «какой запрос класть». Его читают `vite.config.ts` и `src/shared/config/pwaCache.test.ts`.
+- Собранный service worker: `NetworkFirst`, ожидание сети 3 секунды, затем эта запись. Успешный `GET /api/dayPlan` с заголовком пишется в один ключ `/api/dayPlan` и заменяет предыдущий. Тот же путь без заголовка, `GET /api/session` и другие пути в кэш не входят. Оболочка (документ, скрипты, стили) остаётся в precache.
+- `TodayPage` передаёт `cacheToday` в `DayView`. Запрос `useGetDayPlanQuery` с `/today` ставит заголовок. Запрос истории с `/plan` его не ставит. Сервер заголовок не читает. Кэш RTK Query не заменён: флаг входит в ключ запроса, чтобы визит на `/today` уходил в сеть и попадал в worker.
+- `./scripts/verify.sh` зелёный. В `dist/sw.js` есть кэш `day-plan`, таймаут 3 секунды, `maxEntries: 1` и срок 1 209 600 секунд.
+
+**Принятые решения:**
+- После проверки холодного старта кэширующий worker в `dev` включён: `devOptions.enabled: true`, `navigateFallbackAllowlist: [/^\//]`, плагин `resetDevServiceWorker` снят. Спека оставляла его выключенным, как Spec 017; включение — отдельная команда, чтобы прогнать старт без сети.
+- В `dev` worker кладёт в precache только `index.html`. Модули Vite в кэш не входят, поэтому холодный старт без сети на `localhost:5173` открывает пустой экран. Проверка экрана сделана на сборке.
+- `vite preview` проксирует `/api` на `http://localhost:3001`, чтобы собранное приложение ходило в тот же мок.
+- Текст Spec 003 и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Эмуляция offline в DevTools не оборвала запросы service worker: `GET /api/session` всё ещё уходил в сеть. Проверка сделана остановкой preview и API. Новый заход на `/today` показал тот же план («Офлайн-контроль», «холодный старт 018»). Документ, скрипт, стили и `GET /api/dayPlan` пришли из worker. `GET /api/session` завершился `Failed to fetch`.
+- Тестовая запись дня на 2026-12-14 для `ivanov` после проверки возвращена к пустому плану.
+
+## 2026-12-15 — Spec 019 (пары тренер–атлет)
+
+**Что сделано:**
+- Внедрена `specs/019-roster-pairs.md`. В `ROADMAP.md` это шаг A14, часть фазы 2. Номера `specs/006`–`specs/010` не заняты.
+- Миграция `server/migrations/004_roster.sql`: таблицы `athlete` и `coach_athlete`. У `athlete_id` уникальность, поэтому второго тренера на того же атлета хранилище не пишет.
+- `server/rosterStore.ts`: память и PostgreSQL с одним контрактом `listByCoach` / `isPaired`. `createApp` принимает `roster`.
+- `GET /api/roster` для тренера отдаёт `{ athletes: [{ id, fullName, timeZone }] }` только его пар, в порядке сида. Атлет получает `403` и `{ message: "Чужой план" }`. Нет живой сессии — `401` и `{ message: "Сессия истекла" }`.
+- `GET /api/dayPlan`, `POST /api/saveBuilderDay` и `POST /api/smartAction` тренера идут только по его парам. Чужой `athleteId` — `403` до чтения и записи строки. Умное действие на чужого атлета отвечает `403` до «план не найден».
+- Пустая база добавляет `coach2` / `coach2` и пары: `coach` — Иванов и Петрова, `coach2` — Смирнов. Пароли по-прежнему scrypt. `docs/demo-logins.md` приведён к этим спискам.
+- Покрыто `server/roster.test.ts`, `server/rosterStore.test.ts`. `server/roster.pg.test.ts` входит в `npm run test:db`: второй пул видит те же три пары. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Клиентский хук и селект эта спека не добавляет. Список в шапке по-прежнему моковый; наполнение — Spec 020.
+- Текст Spec 014, Spec 003 и `docs/guides/rtk-query.md` не переписывался. Граница «тренер читает только своих» живёт в Spec 019.
+- Уже заполненная база сама пары не дописывает. Строку добавляет разработчик, либо таблицы очищаются и сид создаётся заново.
+
+**Проблемы и их решение:**
+- `npm run test:db` на старой `training_plan_test` оставлял учётки без пар, и тренер терял Петрову. `dayPlan.pg.test.ts` перед входом очищает тестовую базу и создаёт сид заново.
+
+## 2026-12-21 — Spec 020 (селект атлета из ростера)
+
+**Что сделано:**
+- Внедрена `specs/020-athlete-select.md`. В `ROADMAP.md` это шаг A15, часть фазы 2. Номера `specs/006`–`specs/010` не заняты.
+- `src/entities/athlete`: тип ростера, `useGetRosterQuery` через `injectEndpoints`, тег `Roster` в `baseApi`. Модуль сущности подключён в стор. Каталог `mockAthletes` удалён.
+- `AthleteSelect` берёт пункты из `GET /api/roster`: подпись `fullName`, значение `id`. Пока ответа нет, выбранного `athleteId` нет и запрос дня не уходит. После ответа выбран первый атлет ростера. Пустой ростер показывает «В ростере никого нет».
+- Смена пункта пишет `athleteId` в `select-athlete`. Несохранённый черновик по-прежнему спрашивает «Сохранить» / «Отменить изменения». На `/today` и `/plan` селекта нет.
+- Покрыто `src/features/select-athlete/ui/AthleteSelect.test.tsx`.
+
+**Принятые решения:**
+- Список дней за период эта спека не добавляет. Его собирает Spec 021.
+- Текст Spec 003 и `docs/guides/rtk-query.md` этой записью не переписывался.
+
+**Проблемы и их решение:**
+- Пока ростер не ответил, конструктор не должен запрашивать день с пустым id. Запрос дня уходит только после выбора первого пункта.
+
+## 2026-12-21 — Spec 021 (список выбранного атлета)
+
+**Что сделано:**
+- Внедрена `specs/021-athlete-period.md`. В `ROADMAP.md` это шаг A16, часть фазы 2. Номера `specs/006`–`specs/010` не заняты.
+- Окно списка — 28 календарных суток в `timeZone` выбранного атлета, включая сегодня: `periodEndingToday` в `shared/lib/date`. Пояс тренера окно не задаёт. Переключателя периода на экране нет.
+- `GET /api/dayPlans` принимает `athleteId`, `from`, `to`. Своя пара получает `{ athleteId, from, to, days }` — только сохранённые строки окна, от поздней даты к ранней. День без строки в массив не входит. Чужой `athleteId` — `403`. Нет сессии — `401`. Неверные параметры — `400` в порядке `athleteId`, `from`, `to`. `from` позже `to` или окно длиннее 31 суток — `400` и «Период длиннее 31 дня».
+- Память и PostgreSQL читают диапазон через `DayStore.list`. Значения в SQL только параметрами. Типы ответа живут в `server/`.
+- `useGetDayPlansQuery` в сущности `day-plan`, `providesTags: ["DayPlan"]`. Сохранение дня тем же тегом обновляет список.
+- Виджет `athlete-period` стоит на `/trainer` над `CalendarBar` и `BuilderDay`. Строка показывает дату, название и непустые блоки либо «День отдыха», под днём — «Факта ещё нет». Пустое окно — «В этом окне сохранённых дней нет». `DayView` список не монтирует.
+- Покрыто `periodEndingToday.test.ts`, `server/dayPlans.test.ts`, `src/pages/trainer/ui/TrainerPage.test.tsx`. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Факт Garmin, числа карточки и время синхронизации — фаза 3. Строка «Факта ещё нет» держит место под них.
+- Сводка за 7 и 14 дней — фаза 5, другим блоком и другим периодом.
+- Окно 28 суток записано в Spec 021 и в этот журнал. Текст `docs/user-story-map.md` этой командой не менялся: там окно по умолчанию ещё открыто.
+- Текст Spec 003 и `docs/guides/rtk-query.md` этой записью не переписывался.
+
+**Проблемы и их решение:**
+- Список не должен ходить отдельным `GET /api/dayPlan` на каждую дату. Диапазон читается одним `GET /api/dayPlans`.
+- Будущий сохранённый день в список не попадает: окно кончается сегодня в поясе атлета. Назначение будущих дней остаётся на неделе и в `BuilderDay`.
+
+## 2026-12-22 — Spec 022 (демо-сид двух тренеров)
+
+**Что сделано:**
+- Внедрена `specs/022-demo-roster-seed.md`. В `ROADMAP.md` это шаг A17, фаза 2. Номера `specs/006`–`specs/010` не заняты.
+- Старт `server/` после миграций вызывает `seedPgAccounts`: недостающие учётки, атлеты и пары сида Spec 019 дописываются, в том числе на уже заполненной базе. Пустая база по-прежнему получает `ivanov`, `coach`, `coach2` и три пары.
+- Существующая учётка с тем же `id` не переписывается: логин, хеш пароля, роль, `athleteId` и пояс остаются. Существующий атлет и существующая пара не меняются. Если `athleteId` сида уже привязан к другому тренеру, вторая пара не пишется. Сохранённые дни и сессии старт не очищает.
+- `docs/demo-logins.md` говорит, что старт мока дописывает недостающие учётки и пары сида, а не только создаёт их на пустой базе.
+- Вход и выход инвалидируют теги `Roster` и `DayPlan`, чтобы после смены тренера в той же вкладке селект не оставлял чужой список из кэша.
+- Покрыто `server/accounts.pg.test.ts` (`npm run test:db`) и `src/pages/trainer/ui/TrainerRosterSwitch.test.tsx`. На локальном демо `coach` видит Иванова и Петрову, `coach2` — только Смирнова, `ivanov` открывает свой план. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Ростер, селект и список дней эта спека не пересобирает: они уже закрыты Spec 019, Spec 020 и Spec 021.
+- Уже заполненная база больше не требует ручной строки пары или очистки таблиц, чтобы на демо появились `coach2` и Смирнов. Решение Spec 019 «заполненная база сама пары не дописывает» этим шагом снято для строк сида.
+- Текст Spec 014, Spec 019, Spec 003 и `docs/guides/rtk-query.md` этой записью не переписывался.
+
+**Проблемы и их решение:**
+- База, созданная до Spec 019, оставляла только `ivanov` и `coach`, и `coach2` / `coach2` отвечал `401`. После старта с дописыванием сида второй тренер входит и видит свой список.
+- Кэш `GET /api/roster` не зависел от сессии: после выхода `coach` и входа `coach2` без перезагрузки селект показывал Иванова и Петрову. Инвалидация тегов на логине и выходе это снимает.
+
+## 2026-12-22 — Spec 023 (согласие Garmin в профиле атлета)
+
+**Что сделано:**
+- Внедрена `specs/023-garmin-consent.md`. В `ROADMAP.md` это шаг A18, часть фазы 3. Номера `specs/006`–`specs/010` не заняты.
+- Миграция `server/migrations/005_garmin_connection.sql`: таблица `garmin_connection` с `garmin_user_id` и полями токенов только на сервере. Демо-сид согласие не выдаёт: `ivanov` стартует с «Garmin не подключён».
+- `server/garminConnectionStore.ts`: память и PostgreSQL с контрактом `get`, `connect`, `disconnect`, `findAthleteIdByGarminUserId`. Клиенту отдаётся только `{ athleteId, status, connectedAt }`. Пока живой OAuth недоступен, мок на `POST /api/garmin/connect` сразу записывает согласие сессии; `garminUserId` равен `athleteId`.
+- `GET /api/garmin/connection`, `POST /api/garmin/connect`, `POST /api/garmin/disconnect` — только сессия атлета; тренер — `403`; без cookie — `401`. Чужой `athleteId` в теле connect/disconnect — `403`.
+- `src/entities/garmin-connection`: `injectEndpoints`, тег `GarminConnection`, модуль в сторе. Вход и выход инвалидируют этот тег вместе с ростером и планом.
+- Маршрут `/settings` только для роли `athlete`: `appRoutes`, `roleRoutes`, `RoleGuard`, пункт «Профиль» в `menuItems`. Экран «Профиль»: статус Garmin и «Подключить Garmin» только при `disconnected`. На `/today` ссылка «Профиль» под планом, без `TitleBar` и без диалога Garmin; на `/plan` та же ссылка и пункт в шапке. На `/trainer` кнопки подключения нет.
+- Покрыто `server/garminConnection.test.ts`, `server/garminConnection.pg.test.ts` (`npm run test:db`), `SettingsPage.test.tsx`, `settingsRoute.test.tsx`, дополнения в `TodayPage.test.tsx` и `TrainerPage.test.tsx`. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Приём push, хранение активностей и карточка факта на `/trainer` — Spec 024 и Spec 025. Список Spec 021 фактом не наполняется.
+- Живой `authorizeUrl`, обмен токена и webhook ждут gate Starter Access; контракт `GarminConnectResult` уже допускает `{ authorizeUrl }`.
+- `DayView` эта спека не меняла. Отзыв согласия на экране профиля не выводился: API `disconnect` есть, UI отключения — по команде из карты.
+- Текст Spec 014, Spec 016, Spec 019, Spec 021, `docs/guides/rtk-query.md` и `docs/user-story-map.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Настройки не должны вставать между иконкой PWA и планом. Профиль открывается ссылкой под `DayView` на `/today`, дом атлета остаётся `/today`.
+
+## 2026-12-22 — Spec 024 (приём push Garmin)
+
+**Что сделано:**
+- Внедрена `specs/024-garmin-push.md`. В `ROADMAP.md` это шаг A19, часть фазы 3. Номера `specs/006`–`specs/010` не заняты.
+- Миграция `server/migrations/006_garmin_activity.sql`: `garmin_activity`, `garmin_sync`, `garmin_sync_log`. Демо-сид активности не создаёт.
+- `server/activityStore.ts`: контракт `ActivityStore` в памяти и PostgreSQL — `upsert`, `listByAthletePeriod`, `getSync`, `markSyncSuccess`, `appendSyncLog`. Повтор внешнего `id` обновляет строку.
+- `POST /api/garmin/push` без сессии: подлинность по `GARMIN_WEBHOOK_SECRET` и `Authorization: Bearer`; тело `{ garminUserId, activities }`; атлет через `findAthleteIdByGarminUserId`; запись только при `status: "connected"`; `localDate` из `startedAt` в поясе атлета.
+- `GET /api/activities` и `GET /api/garmin/sync` по сессии, те же границы пары и ошибки окна, что у `GET /api/dayPlans` Spec 021. `POST /api/activities` нет.
+- `src/entities/activity`: `useGetActivitiesQuery`, `useGetGarminSyncQuery`, теги `Activity` и `GarminSync`, модуль в сторе. Клиент push не вызывает.
+- `src/shared/lib/date/localDateFromInstant.ts` и тест на фиксированный instant; на сервере зеркало в `server/localDate.ts`.
+- Покрыто `server/activity.test.ts`, `server/activity.pg.test.ts` (`npm run test:db`), `localDateFromInstant.test.ts`. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Экран `/trainer`, карточка с метриками и «Последняя синхронизация» — Spec 025. Список Spec 021 по-прежнему без чисел факта, строка «Факта ещё нет».
+- Живой контракт webhook Garmin и разбор полей AS-02 ждут gate; внутренний приёмник и мок вызывают один маршрут, `garminUserId` мока равен `athleteId`.
+- Событие `garmin_activity_received` и офлайн списка активностей вне скоупа. Текст Spec 023, Spec 021, `docs/guides/rtk-query.md` и `docs/user-story-map.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- In-memory `lastSuccessfulSyncAt` переживал соседние тесты push. В `createMemoryActivityStore` добавлен `reset()` и вызов в `beforeEach` `server/activity.test.ts`.
+
+## 2026-12-22 — Spec 025 (план и факт на `/trainer`)
+
+**Что сделано:**
+- Внедрена `specs/025-athlete-fact.md`. В `ROADMAP.md` это шаг A20, фаза 3. Номера `specs/006`–`specs/010` не заняты.
+- Виджет `athlete-period` на `/trainer` запрашивает `useGetDayPlansQuery`, `useGetActivitiesQuery` и `useGetGarminSyncQuery` с тем же `athleteId` и окном `periodEndingToday`, что Spec 021. Пока id из ростера нет, все три запроса не уходят.
+- `mergePeriodRows` объединяет сохранённые дни и локальные даты активностей внутри окна; день без плана и без активности в список не попадает. Несколько активностей одной даты — отдельные карточки под датой.
+- Над списком отметка свежести: «Garmin не подключён», «Синхронизации ещё не было» или «Последняя синхронизация:» и время в поясе выбранного атлета. Пустой список отметку не снимает.
+- Карточка факта: устойчивый `id` строкой (не заголовок), длительность, дистанция, темп или мощность, пульс — только при ненулевых значениях. Подписи «Факта ещё нет», «Плана на этот день нет», «В этом окне сохранённых дней нет» по критериям спеки. Сохранённые активности окна остаются при отзыве согласия, отметка — «Garmin не подключён».
+- `DayView` на `/today` и `/plan` без факта Garmin. Порядок на `/trainer`: список, затем `CalendarBar` и `BuilderDay`.
+- Покрыто `AthletePeriod.test.tsx`, `mergePeriodRows.test.ts`, дополнения в `TrainerPage.test.tsx`; на `/today` по-прежнему нет отметки синхронизации. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Запись согласия и приём push не трогались: это Spec 023 и Spec 024. Комментарий на карточке — фаза 4.
+- Текст Spec 021, Spec 023, Spec 024, `docs/user-story-map.md` и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Итерацию `Map`/`Set` в `mergePeriodRows` заменили на `Array.from`, чтобы `tsc` не требовал `downlevelIteration`.
+
+## 2026-12-22 — Spec 026 (API комментария к активности)
+
+**Что сделано:**
+- Внедрена `specs/026-activity-comment-api.md`. В `ROADMAP.md` это шаг A21, начало фазы 4. Номера `specs/006`–`specs/010` не заняты.
+- Миграция `server/migrations/007_activity_comment.sql`: `activity_comment` с FK на `garmin_activity`, индекс `(activity_id, created_at)`. Демо-сид комментариев не создаёт.
+- `server/activityCommentStore.ts`: память и PostgreSQL — `add`, `listByAthletePeriod` (только активности атлета с `localDate` в окне, сортировка по `createdAt`), `findActivityAthleteId`. В `ActivityStore` добавлен `findAthleteId` для memory-связки.
+- `GET /api/activity-comments`: query `athleteId`, `from`, `to` — те же правила окна и ошибки, что у `GET /api/activities`; атлет без `athleteId` читает свой id из сессии; чужой атлет — `403`; без cookie — `401`.
+- `POST /api/activity-comments` с `{ activityId, body }`: trim, непустой текст до 2000 символов, `authorRole` из сессии; неизвестная активность — `404`; успех — `201` и тело комментария. Маршрутов правки и удаления нет.
+- `src/entities/activity-comment`: `useGetActivityCommentsQuery`, `usePostActivityCommentMutation`, тег `ActivityComment`, модуль в сторе. Тег `Activity` мутация не инвалидирует.
+- Покрыто `server/activityComment.test.ts`, `server/activityComment.pg.test.ts` (`npm run test:db`). `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Лента и поле ввода на карточке тренировки — Spec 027 и Spec 028. Экраны `/trainer`, `/today` и `/plan` эта спека не монтировала.
+- Комментарий привязан только к строке `garmin_activity`; день плана и чат на запись не влияют. Несколько комментариев на одну активность допустимы.
+- Текст Spec 024, Spec 025, `ROADMAP.md` (кроме шага A21), `docs/user-story-map.md` и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Memory-store комментариев не видел таблицу активностей напрямую: `findActivityAthleteId` в памяти делегирует в `ActivityStore.findAthleteId`, в PostgreSQL — отдельный запрос к `garmin_activity`.
+
+## 2026-12-22 — Spec 027 (комментарий на карточке у тренера)
+
+**Что сделано:**
+- Внедрена `specs/027-trainer-comment-card.md`. В `ROADMAP.md` это шаг A22, фаза 4. Номера `specs/006`–`specs/010` не заняты.
+- `AthletePeriod` на `/trainer` вместе с Spec 025 вызывает `useGetActivityCommentsQuery` с тем же `athleteId` и окном `periodEndingToday`; пока id из ростера нет, запрос комментариев не уходит.
+- `groupCommentsByActivityId` группирует ответ на клиенте; под карточкой факта `ActivityCommentThread` — лента по `activityId` и форма отправки через `usePostActivityCommentMutation` (фича `post-activity-comment`). Пустая отправка блокируется; после успеха лента обновляется по инвалидации тега `ActivityComment` без перезагрузки списка дней.
+- Подпись: комментарий атлета — `fullName` из ростера выбранного атлета; тренера — «Тренер». Время — `formatSyncInstant` в поясе атлета. Строка «Факта ещё нет» без поля комментария; факт без плана на дату — форма под карточкой есть.
+- Порядок на `/trainer` прежний: отметка свежести Garmin, список с комментариями, `CalendarBar`, `BuilderDay`. `DayView` на `/today` и `/plan` не менялся.
+- Покрыто `AthletePeriod.test.tsx`. Lint, architecture check и typecheck в `./scripts/verify.sh` проходят; при полном `vitest run` на медленном окружении два чужих теста иногда не укладываются в таймаут 5 с.
+
+**Принятые решения:**
+- Общий виджет `activity-comment-thread` для Spec 028 не выносили: лента остаётся в `athlete-period`, реэкспорт решат при сборке Spec 028.
+- API и хранилище комментариев не трогались — это Spec 026. Экран атлета — Spec 028.
+- Текст Spec 025, Spec 026, `docs/user-story-map.md` и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Отдельного хелпера времени для комментариев не заводили: переиспользовали `formatSyncInstant` из отметки Garmin.
+
+## 2026-12-22 — Spec 028 (тренировки атлета и комментарий на карточке)
+
+**Что сделано:**
+- Внедрена `specs/028-athlete-workouts-comment.md`. В `ROADMAP.md` это шаг A23, фаза 4. Номера `specs/006`–`specs/010` не заняты.
+- Маршрут `/workouts` в `appRoutes`, `roleRoutes` атлета и `AppRouter` под `RoleGuard`; дом атлета остаётся `/today`; сессия `coach` на `/workouts` уходит на `/trainer`.
+- Страница `src/pages/workouts` и виджет `workout-history`: `useGetActivitiesQuery`, `useGetActivityCommentsQuery` и `useGetGarminSyncQuery` с окном `periodEndingToday` по `timeZone` сессии; только активности, сортировка по `localDate` от поздней к ранней; без `CalendarBar`, `BuilderDay` и селекта атлета.
+- Без согласия Garmin — «Garmin не подключён», карточек нет (в отличие от `/trainer`, где сохранённый факт при отозванном согласии остаётся). С согласием и пустым окном — «В этом окне тренировок нет». Отметки «Последняя синхронизация» на экране атлета нет.
+- Под карточкой метрик — `ActivityCommentThread`: атлет «Вы», тренер «Тренер»; мутация Spec 026. Компонент ленты вынесен в `src/features/post-activity-comment/ui`, реэкспорт `src/widgets/activity-comment-thread`; `athlete-period` импортирует фичу. `activityMetrics` — в `entities/activity/lib`, `groupCommentsByActivityId` — в `entities/activity-comment/lib`. `formatSyncInstant` — в `shared/lib/date`.
+- На `/today` и `/plan` ссылка «Мои тренировки»; лента комментариев к Garmin на плане не монтируется.
+- `GET /api/activities`: атлет без query `athleteId` читает свой id из сессии; чужой id — `403`, как у комментариев.
+- Покрыто `WorkoutsPage.test.tsx`, `workoutsRoute.test.tsx`, дополнения в `TodayPage.test.tsx`, `server/activity.test.ts`. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Ленту не дублировали между виджетами: общий UI в фиче `post-activity-comment`, чтобы не нарушать FSD (соседние виджеты не импортируют друг друга).
+- Запись согласия Garmin и push не трогались — Spec 023 и Spec 024. Сводка 7/14 и чат — вне скоупа.
+- Текст Spec 016, Spec 027, `docs/user-story-map.md` и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Форматирование метрик нельзя было держать в `shared` с типом `Activity`: перенесли в `entities/activity/lib`.
+
+## 2026-12-22 — Spec 029 (сводка план/факт — API)
+
+**Что сделано:**
+- Внедрена `specs/029-athlete-summary-api.md`. В `ROADMAP.md` это шаг A24, начало фазы 5. Номера `specs/006`–`specs/010` не заняты.
+- `server/athleteSummary.ts`: `buildSummaryWindow` и `buildAthleteSummary` читают `DayStore.list` и `ActivityStore.listByAthletePeriod` на окне до 14 суток; для 7 и 14 отдельно считают план (`workoutDays` / `restDays`), факт (`activityDays`, `activityCount`, суммы метрик) и списки дат расхождений по убыванию `localDate`.
+- `GET /api/athlete-summary`: query `athleteId` обязателен; только роль `coach`; пара как у дня и activities; `timeZone` из ростера; ответ `{ athleteId, timeZone, asOfDate, windows: { days7, days14 } }`.
+- `src/shared/lib/date/summaryPeriodEndingToday.ts` — границы 7/14 суток на клиенте (на сервере — `localDateInTimeZone` и те же правила сдвига даты).
+- `src/entities/athlete-summary`: `useGetAthleteSummaryQuery`, тег `AthleteSummary`, модуль в сторе.
+- Покрыто `server/athleteSummary.test.ts`, `server/athlete-summary.test.ts`, `server/athlete-summary.pg.test.ts` (`npm run test:db`), `summaryPeriodEndingToday.test.ts`. `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Агрегация на сервере; клиент не склеивает 28-суточный список в сводку. Недобор объёма и интенсивность по тексту плана в этой спеке не считаются.
+- Виджет и тексты на `/trainer` — Spec 030; сигналы и wellness — Spec 031–032; черновик ИИ — Spec 033.
+- Текст Spec 021, Spec 025, Spec 030, `docs/user-story-map.md` и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- `server/` не импортирует `@/shared/lib/date`: дублирование сдвига ISO-даты рядом с `localDateInTimeZone`, контракт совпадает с `summaryPeriodEndingToday` в `src/`.
+
+## 2026-12-22 — Spec 030 (сводка план/факт на экране тренера)
+
+**Что сделано:**
+- Внедрена `specs/030-athlete-summary-trainer.md`. В `ROADMAP.md` это шаг A25, продолжение фазы 5.
+- `src/widgets/athlete-period/ui/AthletePlanFactSummary.tsx`: `useGetAthleteSummaryQuery` с `skip` без `athleteId`; блок над отметкой Garmin и списком 28 суток; окна **7 дней** и **14 дней** со счётчиками плана и факта, дистанцией и длительностью («Нет данных по объёму» / «Нет данных по длительности» при `null`); списки пропусков, факта без плана и отдыха с активностью только при непустых датах; короткий формат дат в `lib/formatSummaryLocalDate.ts`.
+- Состояния «Загрузка сводки…» и «Сводка недоступна» не скрывают список Spec 025. `DayView` на `/today` и `/plan` не трогался.
+- Из `@/entities/activity` реэкспортированы `formatDistanceMeters` и `formatDurationSeconds` для единого формата метрик.
+- Покрыто `AthletePeriod.test.tsx` и `TrainerPage.test.tsx` (смена атлета, `null` без «0 км», порядок блоков, запрос сводки только после выбора). `./scripts/verify.sh` зелёный.
+
+**Принятые решения:**
+- Сводка — отдельный блок виджета `athlete-period`, не общий переключатель периода со списком. `workoutWithFactDates` в UI не показываем — только три типа расхождений из критериев спеки.
+- Сигналы Spec 032, wellness Spec 031 и черновик Spec 033 в блок не входят.
+- Текст Spec 025, Spec 029, `ROADMAP.md` (кроме шага A25), `docs/user-story-map.md` и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Проп `window` в React совпадал с глобальным `window` и ломал передачу окна сводки — переименован в `summaryWindow`.
+
+## 2026-12-22 — Spec 031 (суточные маркеры Garmin wellness)
+
+**Что сделано:**
+- Внедрена `specs/031-garmin-wellness.md`. В `ROADMAP.md` это шаг A26, продолжение фазы 5. Номера `specs/006`–`specs/010` не заняты.
+- Миграция `server/migrations/007_garmin_wellness.sql`: `garmin_wellness` с уникальной парой `(athlete_id, local_date)`; демо-сид снимков не создаёт.
+- `server/wellnessStore.ts`: память и PostgreSQL, `upsert` и `listByAthletePeriod` с сортировкой по `localDate` убыванию; числовые поля `number | null`.
+- `POST /api/garmin/wellness/push` без cookie: Bearer `GARMIN_WEBHOOK_SECRET` (тот же, что Spec 024); тело с `garminUserId`, `localDate` и полями снимка; атлет через `findAthleteIdByGarminUserId`; без согласия — `accepted: 0`.
+- `GET /api/wellness` по сессии тренера: query `athleteId`, `from`, `to`; ответ `{ athleteId, from, to, days }`; чужой атлет — `403`; атлет маршрут не вызывает.
+- `src/entities/wellness`: `useGetWellnessQuery`, тег `Wellness`, модуль в сторе.
+- В `.env.example` зафиксированы оба webhook-маршрута. `wellness.pg.test.ts` добавлен в `npm run test:db`.
+- Покрыто `server/wellness.test.ts`, `server/wellness.pg.test.ts` (`npm run test:db`). `lint`, `check:architecture` и `typecheck` зелёные.
+
+**Принятые решения:**
+- Отдельный маршрут wellness-push, не расширение тела `POST /api/garmin/push`, чтобы контракт активностей Spec 024 не менялся.
+- Отображение сигналов и сырых маркеров на `/trainer` — Spec 032; экран тренера этой спекой не трогали.
+- Текст Spec 023, Spec 024, `docs/user-story-map.md` и `docs/guides/rtk-query.md` этой записью не переписывались.
+
+**Проблемы и их решение:**
+- Живой контракт wellness-push Garmin ждёт gate AS-02; внутренний приёмник и мок используют согласованные имена полей из спеки.
+
 

@@ -1,6 +1,7 @@
 export {
   dayPlanApi,
   useGetDayPlanQuery,
+  useGetDayPlansQuery,
   useSaveBuilderDayMutation,
   useSmartActionMutation,
 } from "./api/dayPlanApi";
@@ -9,6 +10,8 @@ export type {
   DayArgs,
   DayData,
   DayKind,
+  DayPlans,
+  DayPlansArgs,
   Plan,
   SaveBuilderDayBody,
   SmartActionBody,
