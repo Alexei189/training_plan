@@ -2,7 +2,12 @@ import { type Role, roles } from "./roles";
 import { type AppRoute, appRoutes } from "./routes";
 
 export const roleRoutes: Record<Role, readonly AppRoute[]> = {
-  [roles.athlete]: [appRoutes.today, appRoutes.plan],
+  [roles.athlete]: [
+    appRoutes.today,
+    appRoutes.plan,
+    appRoutes.workouts,
+    appRoutes.settings,
+  ],
   [roles.coach]: [appRoutes.trainer, appRoutes.records],
 };
 

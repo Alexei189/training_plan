@@ -2,7 +2,13 @@ import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 import { sessionReducer } from "@/entities/session";
 import { baseApi } from "@/shared/api";
@@ -157,7 +163,9 @@ describe("LoginForm", () => {
     await waitFor(
       () => {
         expect(screen.getByTestId("path")).toHaveTextContent("/today");
-        expect(screen.getByRole("heading", { name: "Сегодня" })).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", { name: "Сегодня" }),
+        ).toBeInTheDocument();
       },
       { timeout: 10_000 },
     );
@@ -177,7 +185,9 @@ describe("LoginForm", () => {
     await waitFor(
       () => {
         expect(screen.getByTestId("path")).toHaveTextContent("/trainer");
-        expect(screen.getByRole("heading", { name: "Тренер" })).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", { name: "Тренер" }),
+        ).toBeInTheDocument();
       },
       { timeout: 10_000 },
     );

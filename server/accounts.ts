@@ -47,6 +47,42 @@ const demoAccounts: readonly DemoAccount[] = [
     athleteId: null,
     timeZone: "Europe/Moscow",
   },
+  {
+    id: "coach2",
+    login: "coach2",
+    password: "coach2",
+    role: "coach",
+    athleteId: null,
+    timeZone: "Europe/Moscow",
+  },
+];
+
+export type RosterSeedAthlete = {
+  id: string;
+  fullName: string;
+  timeZone: string;
+  coachId: string;
+};
+
+export const rosterSeed: readonly RosterSeedAthlete[] = [
+  {
+    id: "ivanov",
+    fullName: "Иванов Иван Иванович",
+    timeZone: "Europe/Moscow",
+    coachId: "coach",
+  },
+  {
+    id: "petrova",
+    fullName: "Петрова Анна Сергеевна",
+    timeZone: "Europe/Moscow",
+    coachId: "coach",
+  },
+  {
+    id: "smirnov",
+    fullName: "Смирнов Алексей Дмитриевич",
+    timeZone: "Europe/Moscow",
+    coachId: "coach2",
+  },
 ];
 
 let dummyPasswordHash: string | null = null;
@@ -194,11 +230,12 @@ function readExpiresAt(value: unknown): string | null {
   return null;
 }
 
-async function insertSeeds(pool: PgPool): Promise<void> {
+async function insertMissingSeeds(pool: PgPool): Promise<void> {
   for (const demo of demoAccounts) {
     await pool.query(
       `INSERT INTO account (id, login, password_hash, role, athlete_id, time_zone)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (id) DO NOTHING`,
       [
         demo.id,
         demo.login,
@@ -209,21 +246,40 @@ async function insertSeeds(pool: PgPool): Promise<void> {
       ],
     );
   }
+
+  for (const athlete of rosterSeed) {
+    await pool.query(
+      `INSERT INTO athlete (id, full_name, time_zone) VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO NOTHING`,
+      [athlete.id, athlete.fullName, athlete.timeZone],
+    );
+
+    const paired = await pool.query(
+      "SELECT coach_id FROM coach_athlete WHERE athlete_id = $1",
+      [athlete.id],
+    );
+
+    if ((paired.rowCount ?? 0) > 0) {
+      continue;
+    }
+
+    await pool.query(
+      `INSERT INTO coach_athlete (coach_id, athlete_id) VALUES ($1, $2)
+       ON CONFLICT (athlete_id) DO NOTHING`,
+      [athlete.coachId, athlete.id],
+    );
+  }
 }
 
-export async function seedPgAccountsIfEmpty(pool: PgPool): Promise<void> {
-  const existing = await pool.query("SELECT id FROM account LIMIT 1");
-
-  if ((existing.rowCount ?? 0) > 0) {
-    return;
-  }
-
-  await insertSeeds(pool);
+export async function seedPgAccounts(pool: PgPool): Promise<void> {
+  await insertMissingSeeds(pool);
 }
 
 export async function resetPgAccounts(pool: PgPool): Promise<void> {
-  await pool.query("TRUNCATE TABLE auth_session, account");
-  await insertSeeds(pool);
+  await pool.query(
+    "TRUNCATE TABLE garmin_sync_log, garmin_activity, garmin_sync, garmin_connection, auth_session, coach_athlete, account, athlete",
+  );
+  await insertMissingSeeds(pool);
 }
 
 export function createPgAccountStore(pool: PgPool): AccountStore {

@@ -14,14 +14,14 @@ export const sessionApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Session"],
+      invalidatesTags: ["Session", "Roster", "DayPlan", "GarminConnection"],
     }),
     logout: builder.mutation<null, void>({
       query: () => ({
         url: "/logout",
         method: "POST",
       }),
-      invalidatesTags: ["Session"],
+      invalidatesTags: ["Session", "Roster", "DayPlan", "GarminConnection"],
     }),
   }),
 });

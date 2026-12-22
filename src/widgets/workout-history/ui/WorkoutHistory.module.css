@@ -1,0 +1,58 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.empty {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activityCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px dashed #666;
+  border-radius: 4px;
+}
+
+.activityId {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #444;
+  overflow-wrap: anywhere;
+}
+
+.metricList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.metricRow {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.metricLabel,
+.metricValue {
+  margin: 0;
+}
+
+.metricLabel {
+  font-weight: 600;
+}

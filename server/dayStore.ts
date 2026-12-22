@@ -8,7 +8,12 @@ export type StoredDay = {
   dayKind: DayKind;
 };
 
+export type ListedDay = StoredDay & {
+  date: string;
+};
+
 export type DayStore = {
   get(athleteId: string, date: string): Promise<StoredDay | null>;
   set(athleteId: string, date: string, day: StoredDay): Promise<void>;
+  list(athleteId: string, from: string, to: string): Promise<ListedDay[]>;
 };

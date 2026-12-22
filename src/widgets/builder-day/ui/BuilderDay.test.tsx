@@ -110,11 +110,18 @@ function useReturnToCurrentWeekInTest() {
   const previousAthleteId = useRef(athleteId);
 
   useEffect(() => {
-    if (previousAthleteId.current === athleteId) {
+    const previous = previousAthleteId.current;
+
+    if (previous === athleteId) {
       return;
     }
 
     previousAthleteId.current = athleteId;
+
+    if (previous.length === 0 || athleteId.length === 0) {
+      return;
+    }
+
     dispatch(setDate(getDateString()));
   }, [athleteId, dispatch]);
 }
@@ -136,6 +143,7 @@ function renderBuilder(ui: ReactNode = <BuilderDay />) {
   });
 
   store.dispatch(setDate("2026-11-04"));
+  store.dispatch(setAthleteId("ivanov"));
 
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>{children}</Provider>
@@ -172,9 +180,7 @@ async function copyWeekToClipboard() {
     },
     { timeout: 5000 },
   );
-  fireEvent.click(
-    screen.getByRole("menuitem", { name: "Копировать неделю" }),
-  );
+  fireEvent.click(screen.getByRole("menuitem", { name: "Копировать неделю" }));
   await waitFor(
     () => {
       expect(
