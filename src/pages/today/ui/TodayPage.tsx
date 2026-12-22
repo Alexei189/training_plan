@@ -33,12 +33,23 @@ function TodayPage() {
 
   return (
     <main className={styles.root}>
-      <DayView date={today} athleteId={profile.athleteId} density="today" />
+      <DayView
+        date={today}
+        athleteId={profile.athleteId}
+        density="today"
+        cacheToday
+      />
       {showExpiryNotice ? (
         <p className={styles.expiry}>{SESSION_EXPIRY_NOTICE}</p>
       ) : null}
       <Link className={styles.link} to={appRoutes.plan}>
         Другие дни
+      </Link>
+      <Link className={styles.link} to={appRoutes.workouts}>
+        Мои тренировки
+      </Link>
+      <Link className={styles.link} to={appRoutes.settings}>
+        Профиль
       </Link>
       <div className={styles.logout}>
         <LogoutButton />

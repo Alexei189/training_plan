@@ -11,7 +11,7 @@
     "typecheck": "tsc -b --noEmit && tsc -p agent-evals/tsconfig.json --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:db": "TEST_DB=1 DATABASE_URL=postgres://training_plan:training_plan@localhost:5432/training_plan_test vitest run --no-file-parallelism server/dayPlan.pg.test.ts server/session.pg.test.ts",
+    "test:db": "TEST_DB=1 DATABASE_URL=postgres://training_plan:training_plan@localhost:5432/training_plan_test vitest run --no-file-parallelism server/dayPlan.pg.test.ts server/session.pg.test.ts server/roster.pg.test.ts server/accounts.pg.test.ts server/garminConnection.pg.test.ts server/activity.pg.test.ts server/wellness.pg.test.ts server/athlete-summary.pg.test.ts",
     "test:ui": "vitest --ui",
     "eval:agent": "tsx agent-evals/cli.ts"
   },

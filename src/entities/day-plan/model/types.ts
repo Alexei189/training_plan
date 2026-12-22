@@ -15,6 +15,20 @@ export type Plan = Partial<Record<PlanSectionKey, string>>;
 export interface DayArgs {
   date: string;
   athleteId: string;
+  cacheToday?: boolean;
+}
+
+export interface DayPlansArgs {
+  athleteId: string;
+  from: string;
+  to: string;
+}
+
+export interface DayPlans {
+  athleteId: string;
+  from: string;
+  to: string;
+  days: DayData[];
 }
 
 export type SaveBuilderDayBody = {

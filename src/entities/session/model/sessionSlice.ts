@@ -39,6 +39,10 @@ const sessionSlice = createSlice({
       state.profile = action.payload;
       state.phase = "authenticated";
     },
+    clearSession: (state) => {
+      state.profile = null;
+      state.phase = "anonymous";
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -72,5 +76,5 @@ const sessionSlice = createSlice({
   },
 });
 
-export const { setSessionProfile } = sessionSlice.actions;
+export const { clearSession, setSessionProfile } = sessionSlice.actions;
 export const sessionReducer = sessionSlice.reducer;

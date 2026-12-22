@@ -3,8 +3,10 @@ import { Route, Routes } from "react-router-dom";
 import { LoginPage } from "@/pages/login";
 import { PlanPage } from "@/pages/plan";
 import { RecordsPage } from "@/pages/records";
+import { SettingsPage } from "@/pages/settings";
 import { TodayPage } from "@/pages/today";
 import { TrainerPage } from "@/pages/trainer";
+import { WorkoutsPage } from "@/pages/workouts";
 import { appRoutes } from "@/shared/config/routes";
 
 import { AppLayout } from "../layouts/AppLayout";
@@ -36,6 +38,14 @@ export function AppRouter() {
             }
           />
           <Route
+            path="workouts"
+            element={
+              <RoleGuard>
+                <WorkoutsPage />
+              </RoleGuard>
+            }
+          />
+          <Route
             path="records"
             element={
               <RoleGuard>
@@ -48,6 +58,14 @@ export function AppRouter() {
             element={
               <RoleGuard>
                 <TrainerPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <RoleGuard>
+                <SettingsPage />
               </RoleGuard>
             }
           />

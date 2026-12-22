@@ -47,11 +47,18 @@ function AthleteWeekHarness() {
   const previousAthleteId = useRef(athleteId);
 
   useEffect(() => {
-    if (previousAthleteId.current === athleteId) {
+    const previous = previousAthleteId.current;
+
+    if (previous === athleteId) {
       return;
     }
 
     previousAthleteId.current = athleteId;
+
+    if (previous.length === 0 || athleteId.length === 0) {
+      return;
+    }
+
     dispatch(setDate(getDateString()));
   }, [athleteId, dispatch]);
 
@@ -115,18 +122,44 @@ describe("CalendarBar", () => {
     );
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        async () =>
-          new Response(
+      vi.fn(async (input: RequestInfo | URL) => {
+        const raw =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url;
+
+        if (raw.includes("/roster")) {
+          return new Response(
             JSON.stringify({
-              date: "2026-11-18",
-              athleteId: "ivanov",
-              workoutName: "",
-              plan: {},
+              athletes: [
+                {
+                  id: "ivanov",
+                  fullName: "Иванов Иван Иванович",
+                  timeZone: "Europe/Moscow",
+                },
+                {
+                  id: "petrova",
+                  fullName: "Петрова Анна Сергеевна",
+                  timeZone: "Europe/Moscow",
+                },
+              ],
             }),
             { status: 200, headers: { "Content-Type": "application/json" } },
-          ),
-      ),
+          );
+        }
+
+        return new Response(
+          JSON.stringify({
+            date: "2026-11-18",
+            athleteId: "ivanov",
+            workoutName: "",
+            plan: {},
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }),
     );
   });
 

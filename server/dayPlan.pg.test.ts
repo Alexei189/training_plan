@@ -1,9 +1,14 @@
 import type { Server } from "node:http";
 
-import { createPgAccountStore, createPgSessionStore, seedPgAccountsIfEmpty } from "./accounts";
+import { createPgAccountStore, createPgSessionStore, resetPgAccounts } from "./accounts";
 import { createApp } from "./app";
 import { createPgPool, createPgStore, databaseName, migrate, type PgPool } from "./db";
 import { loginRequest } from "./loginRequest";
+import { createPgActivityStore } from "./activityStore";
+import { createPgActivityCommentStore } from "./activityCommentStore";
+import { createPgWellnessStore } from "./wellnessStore";
+import { createPgGarminConnection } from "./garminConnectionStore";
+import { createPgRoster } from "./rosterStore";
 
 const testDatabaseUrl = "postgres://training_plan:training_plan@localhost:5432/training_plan_test";
 
@@ -32,12 +37,17 @@ describe.runIf(process.env.TEST_DB === "1")("dayPlan postgres", () => {
     assertTestDatabase(databaseUrl);
     pool = createPgPool(databaseUrl);
     await migrate(pool);
-    await seedPgAccountsIfEmpty(pool);
+    await resetPgAccounts(pool);
 
     const app = createApp({
       days: createPgStore(pool),
       accounts: createPgAccountStore(pool),
       sessions: createPgSessionStore(pool),
+      roster: createPgRoster(pool),
+      garmin: createPgGarminConnection(pool),
+      activities: createPgActivityStore(pool),
+      activityComments: createPgActivityCommentStore(pool),
+      wellness: createPgWellnessStore(pool),
     });
 
     await new Promise<void>((resolve) => {

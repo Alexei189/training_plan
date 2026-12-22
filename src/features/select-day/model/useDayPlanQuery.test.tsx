@@ -59,10 +59,13 @@ describe("useDayPlanQuery", () => {
   it("должен вызывать useGetDayPlanQuery с датой из store", () => {
     renderHook(() => useDayPlanQuery("ivanov"), { wrapper });
 
-    expect(mockUseGetDayPlanQuery).toHaveBeenCalledWith({
-      date: "2024-01-01",
-      athleteId: "ivanov",
-    });
+    expect(mockUseGetDayPlanQuery).toHaveBeenCalledWith(
+      {
+        date: "2024-01-01",
+        athleteId: "ivanov",
+      },
+      { skip: false },
+    );
   });
 
   it("должен возвращать результат useGetDayPlanQuery", () => {
@@ -90,18 +93,24 @@ describe("useDayPlanQuery", () => {
       wrapper,
     });
 
-    expect(mockUseGetDayPlanQuery).toHaveBeenLastCalledWith({
-      date: "2024-01-01",
-      athleteId: "ivanov",
-    });
+    expect(mockUseGetDayPlanQuery).toHaveBeenLastCalledWith(
+      {
+        date: "2024-01-01",
+        athleteId: "ivanov",
+      },
+      { skip: false },
+    );
 
     store.dispatch(setDate("2024-02-15"));
     rerender();
 
-    expect(mockUseGetDayPlanQuery).toHaveBeenLastCalledWith({
-      date: "2024-02-15",
-      athleteId: "ivanov",
-    });
+    expect(mockUseGetDayPlanQuery).toHaveBeenLastCalledWith(
+      {
+        date: "2024-02-15",
+        athleteId: "ivanov",
+      },
+      { skip: false },
+    );
   });
 
   it("должен мемоизировать args — при одинаковой дате ссылка на объект не меняется", () => {
@@ -147,10 +156,13 @@ describe("useDayPlanQuery", () => {
         rerender();
       }
 
-      expect(mockUseGetDayPlanQuery).toHaveBeenLastCalledWith({
-        date,
-        athleteId: "ivanov",
-      });
+      expect(mockUseGetDayPlanQuery).toHaveBeenLastCalledWith(
+        {
+          date,
+          athleteId: "ivanov",
+        },
+        { skip: false },
+      );
     });
   });
 
@@ -184,5 +196,17 @@ describe("useDayPlanQuery", () => {
 
     expect(result.current.isError).toBe(true);
     expect(result.current.error).toEqual({ message: "Network error" });
+  });
+
+  it("не запрашивает день, пока athleteId пустой", () => {
+    renderHook(() => useDayPlanQuery(""), { wrapper });
+
+    expect(mockUseGetDayPlanQuery).toHaveBeenCalledWith(
+      {
+        date: "2024-01-01",
+        athleteId: "",
+      },
+      { skip: true },
+    );
   });
 });

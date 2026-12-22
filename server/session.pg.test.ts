@@ -4,6 +4,11 @@ import { createPgAccountStore, createPgSessionStore, resetPgAccounts } from "./a
 import { createApp } from "./app";
 import { createPgPool, createPgStore, databaseName, migrate, type PgPool } from "./db";
 import { loginRequest } from "./loginRequest";
+import { createPgActivityStore } from "./activityStore";
+import { createPgActivityCommentStore } from "./activityCommentStore";
+import { createPgWellnessStore } from "./wellnessStore";
+import { createPgGarminConnection } from "./garminConnectionStore";
+import { createPgRoster } from "./rosterStore";
 
 function assertTestDatabase(databaseUrl: string) {
   let name = "";
@@ -34,6 +39,11 @@ describe.runIf(process.env.TEST_DB === "1")("session postgres", () => {
       days: createPgStore(pool),
       accounts: createPgAccountStore(pool),
       sessions: createPgSessionStore(pool),
+      roster: createPgRoster(pool),
+      garmin: createPgGarminConnection(pool),
+      activities: createPgActivityStore(pool),
+      activityComments: createPgActivityCommentStore(pool),
+      wellness: createPgWellnessStore(pool),
     });
 
     await new Promise<void>((resolve) => {

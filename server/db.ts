@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 
-import type { DayKind, DayStore, Plan, StoredDay } from "./dayStore";
+import type { DayKind, DayStore, ListedDay, Plan, StoredDay } from "./dayStore";
 
 const migrationsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
 
@@ -160,6 +160,31 @@ export function createPgStore(pool: PgPool): DayStore {
            day_kind = EXCLUDED.day_kind`,
         [athleteId, date, day.workoutName, JSON.stringify(day.plan), day.dayKind],
       );
+    },
+
+    async list(athleteId, from, to) {
+      const result = await pool.query(
+        `SELECT date, workout_name, plan, day_kind
+         FROM day_plan
+         WHERE athlete_id = $1 AND date >= $2 AND date <= $3
+         ORDER BY date DESC`,
+        [athleteId, from, to],
+      );
+
+      return result.rows.flatMap((row) => {
+        if (typeof row.date !== "string") {
+          return [];
+        }
+
+        const day: ListedDay = {
+          date: row.date,
+          workoutName: typeof row.workout_name === "string" ? row.workout_name : "",
+          plan: readStoredPlan(row.plan),
+          dayKind: readStoredDayKind(row.day_kind),
+        };
+
+        return [day];
+      });
     },
   };
 }

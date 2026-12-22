@@ -19,6 +19,12 @@ function PlanPage() {
       <Link className={styles.todayLink} to={appRoutes.today}>
         Сегодня
       </Link>
+      <Link className={styles.todayLink} to={appRoutes.workouts}>
+        Мои тренировки
+      </Link>
+      <Link className={styles.todayLink} to={appRoutes.settings}>
+        Профиль
+      </Link>
       <div className={styles.body}>
         <CalendarBar />
         {athleteId ? (

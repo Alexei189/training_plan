@@ -9,5 +9,5 @@ export function useDayPlanQuery(athleteId: string) {
   const date = useAppSelector(selectCurrentDate);
   const args = useMemo<DayArgs>(() => ({ date, athleteId }), [athleteId, date]);
 
-  return useGetDayPlanQuery(args);
+  return useGetDayPlanQuery(args, { skip: athleteId.length === 0 });
 }

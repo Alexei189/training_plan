@@ -17,6 +17,7 @@ type DayViewProps = {
   date: string;
   athleteId: string;
   density: DayViewDensity;
+  cacheToday?: boolean;
 };
 
 function hasNonemptyPlan(plan: Plan | undefined): boolean {
@@ -31,8 +32,15 @@ function isVisibleSectionText(value: string | undefined): value is string {
   return Boolean(value && value.trim());
 }
 
-function DayView({ date, athleteId, density }: DayViewProps) {
-  const { data } = useGetDayPlanQuery({ date, athleteId });
+function DayView({
+  date,
+  athleteId,
+  density,
+  cacheToday = false,
+}: DayViewProps) {
+  const { data } = useGetDayPlanQuery(
+    cacheToday ? { date, athleteId, cacheToday: true } : { date, athleteId },
+  );
   const workoutName = (data?.workoutName ?? "").trim();
   const isTodayDensity = density === "today";
   const status = getDayStatus(data, density, workoutName);

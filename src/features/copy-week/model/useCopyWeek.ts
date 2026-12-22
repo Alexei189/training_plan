@@ -20,6 +20,14 @@ interface CopyWeekArgs {
   draftAt: (date: string) => WeekDayDraft | null;
 }
 
+function skipDay(
+  athleteId: string,
+  date: string | undefined,
+  draft: WeekDayDraft | null,
+): boolean {
+  return athleteId.length === 0 || !date || draft !== null;
+}
+
 function readError(error: unknown): string {
   if (typeof error === "object" && error !== null && "data" in error) {
     const data = error.data;
@@ -48,31 +56,31 @@ export function useCopyWeek({ athleteId, dates, draftAt }: CopyWeekArgs) {
   const knownDrafts = dates.map((date) => draftAt(date));
   const first = useGetDayPlanQuery(
     { date: dates[0] ?? "", athleteId },
-    { skip: !dates[0] || knownDrafts[0] !== null },
+    { skip: skipDay(athleteId, dates[0], knownDrafts[0]) },
   );
   const second = useGetDayPlanQuery(
     { date: dates[1] ?? "", athleteId },
-    { skip: !dates[1] || knownDrafts[1] !== null },
+    { skip: skipDay(athleteId, dates[1], knownDrafts[1]) },
   );
   const third = useGetDayPlanQuery(
     { date: dates[2] ?? "", athleteId },
-    { skip: !dates[2] || knownDrafts[2] !== null },
+    { skip: skipDay(athleteId, dates[2], knownDrafts[2]) },
   );
   const fourth = useGetDayPlanQuery(
     { date: dates[3] ?? "", athleteId },
-    { skip: !dates[3] || knownDrafts[3] !== null },
+    { skip: skipDay(athleteId, dates[3], knownDrafts[3]) },
   );
   const fifth = useGetDayPlanQuery(
     { date: dates[4] ?? "", athleteId },
-    { skip: !dates[4] || knownDrafts[4] !== null },
+    { skip: skipDay(athleteId, dates[4], knownDrafts[4]) },
   );
   const sixth = useGetDayPlanQuery(
     { date: dates[5] ?? "", athleteId },
-    { skip: !dates[5] || knownDrafts[5] !== null },
+    { skip: skipDay(athleteId, dates[5], knownDrafts[5]) },
   );
   const seventh = useGetDayPlanQuery(
     { date: dates[6] ?? "", athleteId },
-    { skip: !dates[6] || knownDrafts[6] !== null },
+    { skip: skipDay(athleteId, dates[6], knownDrafts[6]) },
   );
   const queries = [first, second, third, fourth, fifth, sixth, seventh];
   const knownRecord = knownDrafts.some((draft, index) => {

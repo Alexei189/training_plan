@@ -5,7 +5,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { act, render, screen, waitFor } from "@testing-library/react";
 
 import { LoginForm } from "@/features/login";
-import { selectAthleteReducer } from "@/features/select-athlete";
+import { selectAthleteReducer, setAthleteId } from "@/features/select-athlete";
 import { dayCardReducer } from "@/features/select-day";
 import { type DayData, dayPlanApi } from "@/entities/day-plan";
 import {
@@ -15,6 +15,10 @@ import {
   type StoredSession,
 } from "@/entities/session";
 import { baseApi } from "@/shared/api";
+import {
+  dayPlanCacheHeaderName,
+  dayPlanCacheHeaderValue,
+} from "@/shared/config/pwaCache";
 import { roles } from "@/shared/config/roles";
 
 import TodayPage from "./TodayPage";
@@ -25,8 +29,13 @@ const MAIN_TEXT = "5 км темпово";
 
 class TestRequest {
   url: string;
+  headers: Headers;
+  method: string;
 
-  constructor(input: RequestInfo | URL) {
+  constructor(input: RequestInfo | URL, init?: RequestInit) {
+    this.method = init?.method ?? "GET";
+    this.headers = new Headers(init?.headers);
+
     if (typeof input === "string") {
       this.url = input;
       return;
@@ -37,7 +46,16 @@ class TestRequest {
       return;
     }
 
+    if (input instanceof TestRequest) {
+      this.url = input.url;
+      this.method = init?.method ?? input.method;
+      this.headers = new Headers(init?.headers ?? input.headers);
+      return;
+    }
+
     this.url = input.url;
+    this.method = init?.method ?? input.method;
+    this.headers = new Headers(init?.headers ?? input.headers);
   }
 }
 
@@ -185,7 +203,33 @@ describe("TodayPage", () => {
       "href",
       "/plan",
     );
+    expect(
+      screen.getByRole("link", { name: "Мои тренировки" }),
+    ).toHaveAttribute("href", "/workouts");
+    expect(screen.getByRole("link", { name: "Профиль" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
+    expect(screen.queryByText("Garmin не подключён")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("activity-comment-thread"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Подключить Garmin" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Выйти" })).toBeInTheDocument();
+
+    const dayPlanCall = vi
+      .mocked(fetch)
+      .mock.calls.find((call) =>
+        requestUrl(call[0] as RequestInfo | URL).includes("/api/dayPlan"),
+      );
+    const dayPlanRequest = dayPlanCall?.[0];
+
+    expect(dayPlanRequest).toBeInstanceOf(TestRequest);
+    expect(
+      (dayPlanRequest as TestRequest).headers.get(dayPlanCacheHeaderName),
+    ).toBe(dayPlanCacheHeaderValue);
   });
 
   it("показывает честное пустое состояние для workout без плана", async () => {
@@ -342,5 +386,31 @@ describe("TodayPage", () => {
     await waitFor(() => {
       expect(screen.getByText(MAIN_TEXT)).toBeInTheDocument();
     });
+  });
+
+  it("запрашивает план сессии, когда в сторе выбран другой атлет", async () => {
+    stubFetch(sessionAndDayPlanHandler(dayPlanBody()));
+    const store = createStore(athleteProfile());
+    store.dispatch(setAthleteId("petrova"));
+    renderTodayScreen(store);
+
+    await waitFor(() => {
+      expect(screen.getByText(MAIN_TEXT)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByLabelText("Спортсмен")).not.toBeInTheDocument();
+
+    const dayPlanCall = vi
+      .mocked(fetch)
+      .mock.calls.find((call) =>
+        requestUrl(call[0] as RequestInfo | URL).includes("/api/dayPlan"),
+      );
+
+    expect(requestUrl(dayPlanCall?.[0] as RequestInfo | URL)).toContain(
+      "athleteId=ivanov",
+    );
+    expect(requestUrl(dayPlanCall?.[0] as RequestInfo | URL)).not.toContain(
+      "petrova",
+    );
   });
 });
